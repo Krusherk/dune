@@ -1,0 +1,29 @@
+{
+  "chainId": 97,
+  "coverPool": "0x505c12C3140202C8B9362a22C7D19eDF604aa05c",
+  "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "underlying": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+  "attestor": "0x5EF770010B50B002d89B408144370D312097129e",
+  "jurors": [
+    "0x3626AF1d681225ddd0C876727F8fA9f3E10b1f31",
+    "0x8d9D9c9fCEAE00858eC7DAB301f0102c7C33038e",
+    "0x83Ca0209B946504220A89878a3C3300584Af53fB"
+  ],
+  "deployTx": "0x8c4933cfd4f09e28242c35cdbbf4d85b041ca43bc065d99a1cb4fdb2854bd718",
+  "deployedAt": "2026-12-23T11:46:03.426Z",
+  "version": 2,
+  "smokeTxs": {
+    "deployV2": "0x8c4933cfd4f09e28242c35cdbbf4d85b041ca43bc065d99a1cb4fdb2854bd718",
+    "relayerMint": "0x472ee25678b3809722fa04e685ce25b45a8e771bca75a68535364f89376897b8",
+    "relayerApprove": "0x62db12e6566af3d10adde47fd6b73d35977690cbec1ada9bfec74dfa96128847",
+    "seedPool500": "0x5bbecb4ac1753f56ad47d54981fde278b7560bd058a5ea6ac9573238d63b41d6",
+    "faucetUser500": "0x4ae3c3bba48da8b09610aad6f3c06b7ce63082c6c57208d076f0d118325278a5",
+    "userQuoteTx": "0xd05aa2499ea97c1050ba6007b310b0e4deaa2b7a91c6ec6e4560736a8cd10ffc",
+    "userBuyOneTx": "0xb7e02ea70f49757cd6e402c8fa62d0fcb75b7fc1d4b9acde540a83b496526cb9",
+    "relayerFinalize": "0x2129520f1ca22441faa81caf561657c0b5335113918f283e30a02f2ffadfa563"
+  },
+  "quoteId": "1",
+  "policyId": "1",
+  "premiumBaseUnits": "2000000",
+  "policyStatus": 2
+}
