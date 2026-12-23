@@ -1,0 +1,216 @@
+{
+  "startedAt": "2026-12-23T08:08:55.585Z",
+  "chainId": 97,
+  "coverPool": "0x4500F031E1c6f9e8979d60bCd851be14C3d8Fe94",
+  "user": "0x70eb18187F6A42375571e01672e64Af86653FE3C",
+  "jurors": [
+    "0x3626AF1d681225ddd0C876727F8fA9f3E10b1f31",
+    "0x8d9D9c9fCEAE00858eC7DAB301f0102c7C33038e"
+  ],
+  "answers": [
+    1,
+    1,
+    0,
+    0,
+    0
+  ],
+  "coverCusd": 100,
+  "expected": {
+    "score": 9,
+    "tierBps": 200,
+    "premiumCusd": 2,
+    "payoutCusd": 100
+  },
+  "stages": {
+    "server": "listening 127.0.0.1:4179",
+    "balance": "juror2 0x8d9D9c9fCEAE00858eC7DAB301f0102c7C33038e 0.0044451106 tBNB",
+    "topup": "juror2 +0.001 tBNB 0x1fc7423ef5df71d2dcb426c371b3ce9f0eaf7588fda45b353f8375a948ced6de",
+    "home-pool-note": "Live pool: solvent, proven on-chain \u00b7 2 policies \u00b7 4 quotes priced",
+    "screenshot": "11-pool",
+    "connect": "user connected in UI",
+    "wizard": "answers [1,1,0,0,0], cover 100 selected in UI",
+    "tx-sent": "approveClaim from juror2 0x78dd51d65ab326efa8a33634bcc04dc326b07d77d98e9251050b2e147b7461a7",
+    "quote": "quoteId=5 premiumUi=2 cUSD",
+    "buy": "policyId=3 Active in UI",
+    "policy-decrypt": "cover 100 cUSD decrypted in UI",
+    "claim": "claimId=2 filed in UI",
+    "wallet": "switched to user 0x70eb18187F6A42375571e01672e64Af86653FE3C",
+    "juror-approve": "juror2 approved via UI (2/2)",
+    "payout-decrypt": "payout 100 cUSD decrypted in UI",
+    "pool-page": "dune | Home | Get cover | My policy | Pool | Claim | How it works | 0x70eb\u2026FE3C | THE POOL | CAN THE POOL PAY? | One mutual pool holds every premium. Solvency is proven on encrypted totals and reveals exactly one bit: yes or no. | Pool status | Live \u00b7 BNB testnet | SOLVENT | The pool proved it can cover every active policy."
+  },
+  "txs": [
+    {
+      "label": "topUpGas:user",
+      "hash": "0x3a61520c7ebc94bbe16dd17d4ed2fc2ec9108bdc0a2761fcda54e3790b80375e",
+      "from": "0x3626AF1d681225ddd0C876727F8fA9f3E10b1f31",
+      "scriptAssisted": true,
+      "status": 1,
+      "gasUsed": "21000",
+      "blockNumber": 150117293
+    },
+    {
+      "label": "topUpGas:juror2",
+      "hash": "0x1fc7423ef5df71d2dcb426c371b3ce9f0eaf7588fda45b353f8375a948ced6de",
+      "from": "0x3626AF1d681225ddd0C876727F8fA9f3E10b1f31",
+      "scriptAssisted": true,
+      "status": 1,
+      "gasUsed": "21000",
+      "blockNumber": 150117305
+    },
+    {
+      "label": "quote",
+      "hash": "0xc1682179771a34d74af7ba2c2bfe4de121e57d651e1c3a1909d214604ec9f19e",
+      "from": "0x70eb18187F6A42375571e01672e64Af86653FE3C",
+      "to": "0x4500f031e1c6f9e8979d60bcd851be14c3d8fe94",
+      "status": 1,
+      "gasUsed": "1203610",
+      "blockNumber": 150117491
+    },
+    {
+      "label": "mint",
+      "hash": "0xaf7aa2941d5eca0ed8e9338e274cafae90e5ba06cb51b627c238a3cd3bd227c6",
+      "from": "0x70eb18187F6A42375571e01672e64Af86653FE3C",
+      "to": "0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc",
+      "status": 1,
+      "gasUsed": "35463",
+      "blockNumber": 150117542
+    },
+    {
+      "label": "approve",
+      "hash": "0xe7a64cd22d00ce63185b06d79b27e025d4264ceefc73716d9da893637a25f33d",
+      "from": "0x70eb18187F6A42375571e01672e64Af86653FE3C",
+      "to": "0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc",
+      "status": 1,
+      "gasUsed": "46880",
+      "blockNumber": 150117556
+    },
+    {
+      "label": "wrap",
+      "hash": "0xde90e10967e8c98b88138d89b1215715819b1c9b1c764eb805603b7b1552d71b",
+      "from": "0x70eb18187F6A42375571e01672e64Af86653FE3C",
+      "to": "0xbd875fbc6048461f703691793049da082cef9e78",
+      "status": 1,
+      "gasUsed": "354348",
+      "blockNumber": 150117570
+    },
+    {
+      "label": "setOperator",
+      "hash": "0x3856072b62d1b4c6bd6b3964acc6a3f72194cb6a8b21294b621144270a0ad36c",
+      "from": "0x70eb18187F6A42375571e01672e64Af86653FE3C",
+      "to": "0xbd875fbc6048461f703691793049da082cef9e78",
+      "status": 1,
+      "gasUsed": "34098",
+      "blockNumber": 150117585
+    },
+    {
+      "label": "buyPolicy",
+      "hash": "0xeedf744c01d5f767869787e6d794425595450947c55a0adc77e4d3121a3e9bbe",
+      "from": "0x70eb18187F6A42375571e01672e64Af86653FE3C",
+      "to": "0x4500f031e1c6f9e8979d60bcd851be14c3d8fe94",
+      "status": 1,
+      "gasUsed": "637697",
+      "blockNumber": 150117597
+    },
+    {
+      "label": "finalizeBuy",
+      "hash": "0x1e0e2d112ce01993177f020763d3953ea2c0acca5727308c8836e96fcbe2bede",
+      "from": "0x70eb18187F6A42375571e01672e64Af86653FE3C",
+      "to": "0x4500f031e1c6f9e8979d60bcd851be14c3d8fe94",
+      "status": 1,
+      "gasUsed": "478949",
+      "blockNumber": 150117621
+    },
+    {
+      "label": "fileClaim",
+      "hash": "0x14346820d4f94801babb89915acb433d44cad8208671729ba68b31cb95c2caff",
+      "from": "0x70eb18187F6A42375571e01672e64Af86653FE3C",
+      "to": "0x4500f031e1c6f9e8979d60bcd851be14c3d8fe94",
+      "status": 1,
+      "gasUsed": "207723",
+      "blockNumber": 150117670
+    },
+    {
+      "label": "approveClaim",
+      "hash": "0x6853413bd80d6dfe832795acaa782548fa8b311044e721dcd91c1fac528e9deb",
+      "from": "0x3626AF1d681225ddd0C876727F8fA9f3E10b1f31",
+      "to": "0x4500f031e1c6f9e8979d60bcd851be14c3d8fe94",
+      "status": 1,
+      "gasUsed": "56705",
+      "blockNumber": 150117689
+    },
+    {
+      "label": "approveClaim",
+      "hash": "0x78dd51d65ab326efa8a33634bcc04dc326b07d77d98e9251050b2e147b7461a7",
+      "from": "0x8d9D9c9fCEAE00858eC7DAB301f0102c7C33038e",
+      "to": "0x4500f031e1c6f9e8979d60bcd851be14c3d8fe94",
+      "status": 1,
+      "gasUsed": "548894",
+      "blockNumber": 150117709
+    }
+  ],
+  "screenshots": [
+    "frontend/screenshots/browser-proof/01-home.png",
+    "frontend/screenshots/browser-proof/02-connected.png",
+    "frontend/screenshots/browser-proof/03-cover-amount.png",
+    "frontend/screenshots/browser-proof/04-premium-reveal.png",
+    "frontend/screenshots/browser-proof/05-policy-active.png",
+    "frontend/screenshots/browser-proof/06-policy-decrypted.png",
+    "frontend/screenshots/browser-proof/07-claim-filed.png",
+    "frontend/screenshots/browser-proof/08-juror1-approved.png",
+    "frontend/screenshots/browser-proof/09-juror2-approved.png",
+    "frontend/screenshots/browser-proof/10-payout-decrypted.png",
+    "frontend/screenshots/browser-proof/11-pool.png"
+  ],
+  "consoleErrors": [],
+  "proxyHosts": {
+    "bsc-testnet-dataseed.bnbchain.org": 28,
+    "ethereum-sepolia-rpc.publicnode.com": 6,
+    "relayer.testnet.zama.org": 18,
+    "zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com": 2
+  },
+  "harnessNotes": [
+    "Injected EIP-1193 wallet auto-approves; signing in Node harness, keys never in page.",
+    "External browser requests forwarded via local allowlisted proxy (sandbox blocks Chromium egress); upstream responses real.",
+    "Juror approvals driven through the Claim UI after harness account switch (MetaMask account-switch equivalent)."
+  ],
+  "premiumUi": 2,
+  "quoteId": 5,
+  "policyId": 3,
+  "claimId": 2,
+  "payoutUi": 100,
+  "onchain": {
+    "nextQuoteId": "6",
+    "nextPolicyId": "4",
+    "nextClaimId": "3",
+    "lastSolvent": true,
+    "quote": {
+      "user": "0x70eb18187F6A42375571e01672e64Af86653FE3C",
+      "used": true
+    },
+    "policy": {
+      "holder": "0x70eb18187F6A42375571e01672e64Af86653FE3C",
+      "status": 4,
+      "statusLabel": "Paid"
+    },
+    "claim": {
+      "policyId": "3",
+      "claimant": "0x70eb18187F6A42375571e01672e64Af86653FE3C",
+      "eligible": true,
+      "approvals": 2,
+      "executed": true
+    }
+  },
+  "finishedAt": "2026-12-23T08:12:27.557Z",
+  "pass": true,
+  "bugsFixed": [
+    "POLICY_STATUS labels mismatched contract enum (ClaimPending showed as Void, Void as Expired) \u2014 fixed in frontend/src/app.jsx",
+    "My policy page did not auto-look-up known policy number \u2014 auto-lookup on mount added",
+    "Encryption-service HTTP errors surfaced raw \u2014 friendlyError now plain-words them",
+    "Pool counts/solvency went stale after in-session quote/buy/claim \u2014 reload on route change; verified live counts 3 policies / 5 quotes / 2 claims after fix (11-pool.png re-shot)"
+  ],
+  "earlierAttempts": [
+    "Run 1: quote encryption failed \u2014 harness proxy allowlist missed Zama S3 public-key bucket (403); allowlisted, UI error copy fixed",
+    "Runs 2-4: flow worked onchain (quotes 2-4, policy 2 Active) but harness text waits/parsers missed CSS-uppercased text and My-policy needed a Look up click; harness + UI fixed, then clean pass run recorded here"
+  ]
+}

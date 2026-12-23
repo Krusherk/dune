@@ -1,0 +1,12 @@
+node_modules/
+artifacts/
+cache/
+types/
+.env
+.env.*
+!.env.example
+deployments/*.local.json
+frontend/dist/
+frontend/screenshots/
+design-assets/
+*.log

@@ -1,0 +1,31 @@
+{
+  "dependencies": {
+    "@fhevm/solidity": "0.14.9",
+    "@openzeppelin/contracts": "^5.6.1"
+  },
+  "description": "Confidential mutual cover for gig workers \u2014 Zama Season 6 / BNB Privacy Hackathon (backend)",
+  "devDependencies": {
+    "@fhevm/hardhat-plugin-v3": "^0.14.2",
+    "@fhevm/sdk": "0.14.10",
+    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "^3.0.0",
+    "chai": "^5.0.0",
+    "ethers": "^6.16.0",
+    "hardhat": "^3.20.0",
+    "typescript": "^5.9.0",
+    "viem": "^2.55.19"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "BSD-3-Clause-Clear",
+  "name": "dune",
+  "private": true,
+  "scripts": {
+    "compile": "hardhat build",
+    "deploy:bsc-testnet": "hardhat run scripts/deploy.ts --network bscTestnet",
+    "smoke:bsc-testnet": "hardhat run scripts/smoke.ts --network bscTestnet",
+    "test": "hardhat test"
+  },
+  "version": "0.1.0",
+  "type": "module"
+}

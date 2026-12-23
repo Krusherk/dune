@@ -1,0 +1,105 @@
+{
+  "chainId": 97,
+  "startedAt": "2026-12-22T12:39:31.928Z",
+  "txs": {
+    "deploy": {
+      "hash": "0x411a42cdb158a160d21a4b5fadc60e4de61402fa54f168707cd7bb0db82a3c6b",
+      "gasUsed": "3163750",
+      "status": 1
+    },
+    "fundUserGas": {
+      "hash": "0x7d8f88a57892dee46284043fc129bd1e8bdbf6cb9c9c249d65a1102391497035",
+      "gasUsed": "21000",
+      "status": 1
+    },
+    "fundJuror2Gas": {
+      "hash": "0x1b5cb92bb46e43a0db1a01e6e82692dd9e4b6b9d74297608a49e801eee35d83a",
+      "gasUsed": "21000",
+      "status": 1
+    },
+    "mintUnderlying": {
+      "hash": "0xd5a223c1b185307fb9ceab71958b586e2a1a8627a47655e547d4094838eb456e",
+      "gasUsed": "52575",
+      "status": 1
+    },
+    "approveWrapper": {
+      "hash": "0xec371d2da494311c072343242262a56d5864987f27d7d44f3005d06d4b063fe6",
+      "gasUsed": "46892",
+      "status": 1
+    },
+    "wrapToPool": {
+      "hash": "0xd771dd385d3094ca6dfa14b98fe00ffe346f5a08e24f51a9c936c55c67deec83",
+      "gasUsed": "386549",
+      "status": 1
+    },
+    "wrapToUser": {
+      "hash": "0x82fc2281b5692793db0a4a17b92fc8d4a6f263b98d0e3a3a804408511eb315a0",
+      "gasUsed": "386561",
+      "status": 1
+    },
+    "quote": {
+      "hash": "0xeda895a47515294d963fcffa9a2d2e69f92a6e42275b02392d6ab44d2cbb832a",
+      "gasUsed": "1220602",
+      "status": 1
+    },
+    "setOperator": {
+      "hash": "0xd35ef808b79cf64f2f93ffb4c9f993b51abdb2f748db975998662dd4f2166d31",
+      "gasUsed": "51186",
+      "status": 1
+    },
+    "buyPolicy": {
+      "hash": "0x4d0c9c2655930f6a2b6efe2d450ea4ae6a38daffd17971693bbab2254eefcf5b",
+      "gasUsed": "637697",
+      "status": 1
+    },
+    "finalizeBuy": {
+      "hash": "0xe80691c8b3519af3b409232516dbcb7f6e9c941e1b08e5f845ac302a83b7e5c5",
+      "gasUsed": "478949",
+      "status": 1
+    },
+    "requestSolvency": {
+      "hash": "0x2d23c267855b7445639c1a8470ad2391dfc41bf7ee3d703ee96b4c0c14dc1d51",
+      "gasUsed": "173916",
+      "status": 1
+    },
+    "finalizeSolvency": {
+      "hash": "0x768eede30bb509b1eb2799e4a4023fab7843424c15d7238c8112e4f0a1014a94",
+      "gasUsed": "396048",
+      "status": 1
+    },
+    "fileClaim": {
+      "hash": "0x8fcb0f808ad167b1fcef17a14a77c006d926da9098b57dc52c2f249130ab223a",
+      "gasUsed": "207723",
+      "status": 1
+    },
+    "approveClaimJuror1": {
+      "hash": "0x52a78f0ebead2db9d0df3efe171992c7242d4cc14191c747ea5518fd8d256000",
+      "gasUsed": "56705",
+      "status": 1
+    },
+    "approveClaimJuror2Payout": {
+      "hash": "0x4b89982a0c4f977dba468fe6dd029cd9e5c2e5e423529733335d928f73035ea6",
+      "gasUsed": "548894",
+      "status": 1
+    }
+  },
+  "deployer": "0x3626AF1d681225ddd0C876727F8fA9f3E10b1f31",
+  "smokeUser": "0x70eb18187F6A42375571e01672e64Af86653FE3C",
+  "balancesBefore": {
+    "deployer": "107592167300000000"
+  },
+  "coverPool": "0x4500F031E1c6f9e8979d60bCd851be14C3d8Fe94",
+  "quoteId": "1",
+  "premiumBaseUnits": "2000000",
+  "paidInFull": "true (policy Active after finalizeBuy)",
+  "policyId": "1",
+  "solvent": "true",
+  "claimId": "1",
+  "payoutBaseUnits": "100000000",
+  "balancesAfter": {
+    "deployer": "107586496800000000",
+    "user": "1183387900000000",
+    "juror2": "445110600000000"
+  },
+  "finishedAt": "2026-12-22T12:42:45.702Z"
+}
