@@ -277,7 +277,7 @@ export function Dashboard({ pool, err, loading, reload, go, account, connect }) 
   return (
     <>
       <PageHead kicker="Dune app · BNB testnet" title={account ? 'Welcome back.' : 'Cover, without telling.'}
-        lede="Income-interruption cover for gig workers, priced on encrypted answers. Explore everything without a wallet — you only need one to get a quote, buy, claim, or decrypt your own amounts." />
+        lede="Income-interruption cover for people who work for themselves — freelance, contract, or app work — priced on encrypted answers. Explore everything without a wallet — you only need one to get a quote, buy, claim, or decrypt your own amounts." />
       <div className="dash-grid">
         <PoolStatus pool={pool} err={err} loading={loading} reload={reload} go={go} />
         <section className="surface" aria-label="Your next step">
@@ -323,7 +323,7 @@ export function Dashboard({ pool, err, loading, reload, go, account, connect }) 
 
 const QUESTIONS = [
   ['How old are you?', 'We only need your age band to price the quote. Your exact date of birth is never asked, and the band itself stays encrypted.', ['18–24', '25–34', '35–44', '45–54', '55+']],
-  ['How steady is your income?', 'Gig income is uneven. This band helps price interruption risk — it stays encrypted.', ['Steady', 'Mostly steady', 'Uneven', 'Very uneven', 'Seasonal']],
+  ['How steady is your income?', 'Income from your own work is uneven. This band helps price interruption risk — it stays encrypted.', ['Steady', 'Mostly steady', 'Uneven', 'Very uneven', 'Seasonal']],
   ['How risky is your work?', 'From desk work to high-risk work, in bands. Encrypted like every other answer.', ['Desk', 'Light physical', 'On the road', 'Heavy physical', 'High risk']],
   ['Any ongoing health issues?', 'One flag only. No records, no details, nothing that identifies a condition.', ['No ongoing issues', 'Managed condition', 'Ongoing treatment']],
   ['Claims in the past?', 'Roughly how many. Encrypted before it leaves your browser.', ['None', 'One', 'Two', 'Three or more']],
