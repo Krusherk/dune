@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { BrowserProvider, Contract, JsonRpcProvider, formatUnits } from 'ethers'
 
-export const POOL = '0x4500F031E1c6f9e8979d60bCd851be14C3d8Fe94'
+export const POOL = '0x505c12C3140202C8B9362a22C7D19eDF604aa05c'
 export const TOKEN = '0xbD875FBC6048461f703691793049Da082CeF9e78'
 export const UNDERLYING = '0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC'
 export const RPC = 'https://bsc-testnet-dataseed.bnbchain.org'
@@ -31,9 +31,7 @@ export const ABI = [
   'event ClaimFiled(uint256 indexed claimId, uint256 indexed policyId, address indexed claimant)',
 ]
 const TOKEN_ABI = [
-  'function setOperator(address,uint48)',
-  'function isOperator(address,address) view returns (bool)',
-  'function wrap(address,uint256) returns (bytes32)',
+  'function confidentialTransferAndCall(address,bytes32,bytes,bytes) returns (bytes32)',
   'function confidentialBalanceOf(address) view returns (bytes32)',
 ]
 const UNDER_ABI = [
@@ -313,7 +311,7 @@ export function Dashboard({ pool, err, loading, reload, go, account, connect }) 
           <li><strong>Answer 5 questions.</strong> Age band, income steadiness, work risk, health flag, past claims. They are encrypted in your browser before anything is sent — nobody sees your answers, not even us.</li>
           <li><strong>Pick how much cover you want</strong> (10–5,000 test dollars, 30 days), then tap “Encrypt answers &amp; get my price”. Confirm in your wallet. This needs a little test BNB for gas — copy your address at the top to fund it from a faucet.</li>
           <li><strong>Only you see your price.</strong> The contract works out your premium on the encrypted answers (2%–8% of cover). Tap decrypt and sign — that signature is free, it is not a payment.</li>
-          <li><strong>Buy if you like the price.</strong> The site mints free test dollars for you and pays the premium in confidential cUSD. Your policy then shows under My policy.</li>
+          <li><strong>Buy if you like the price.</strong> A relayer loads free test dollars, then you confirm one payment transaction in confidential cUSD. Your policy then shows under My policy.</li>
           <li><strong>If your income stops, file a claim.</strong> A jury checks the trigger happened; they never see your answers or amounts. Approved claims pay your full cover.</li>
         </ol>
         <p>Everything runs on BNB testnet with test money — no real funds. Your wallet address is at the top right: tap it to copy it. Disconnect is in the small ▾ menu next to it.</p>
@@ -391,34 +389,50 @@ export function GetCover({ account, connect, signerRef, go }) {
     setBusy(true)
     try {
       const signer = signerRef.current
-      const premiumUnits = BigInt(Math.ceil(Number(quote.premium) * 1e6))
-      const under = new Contract(UNDERLYING, UNDER_ABI, signer)
+      const premiumUnits = BigInt(Math.round(Number(quote.premium) * 1e6))
       const token = new Contract(TOKEN, TOKEN_ABI, signer)
       const pool = new Contract(POOL, ABI, signer)
-      setStep('Step 1 of 5 — minting test dollars (USDCMock is permissionless on testnet). Confirm in your wallet.')
-      await (await under.mint(account, premiumUnits * 2n)).wait()
-      setStep('Step 2 of 5 — approving and wrapping into confidential cUSD.')
-      await (await under.approve(TOKEN, premiumUnits * 2n)).wait()
-      await (await token.wrap(account, premiumUnits * 2n)).wait()
-      setStep('Step 3 of 5 — letting the pool pull exactly your premium (operator grant, expires in 1 day).')
-      await (await token.setOperator(POOL, Math.floor(Date.now() / 1000) + 86400)).wait()
-      setStep('Step 4 of 5 — buying your policy. Confirm in your wallet.')
-      const tx = await pool.buyPolicy(quote.quoteId)
+      // Relayer faucet wraps free test dollars to you — you sign nothing here.
+      setStep('Loading free test dollars into your wallet (relayer, no signature from you)…')
+      const fundRes = await fetch('/api/fund', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ user: account, quoteId: quote.quoteId }),
+      })
+      if (!fundRes.ok) throw new Error('The test-dollar faucet is not responding. Nothing was charged; try again in a minute.')
+      // Encrypt the premium amount for the token contract; amount stays hidden.
+      setStep('Encrypting your premium amount…')
+      const fhevm = await getFhevm(signer)
+      const { encryptedValues, inputProof } = await fhevm.encryptValues({
+        values: [{ type: 'euint64', value: premiumUnits }],
+        contractAddress: TOKEN, userAddress: account,
+      })
+      // ONE user transaction: push payment + policy creation via callback.
+      setStep('One transaction: paying your premium and creating your policy. Confirm in your wallet.')
+      const data = '0x' + BigInt(quote.quoteId).toString(16).padStart(64, '0')
+      const tx = await token['confidentialTransferAndCall(address,bytes32,bytes,bytes)'](
+        POOL, encryptedValues[0], inputProof, data)
       const receipt = await tx.wait()
       let policyId = null
       for (const log of receipt.logs) {
-        try { const p = pool.interface.parseLog(log); if (p?.name === 'PolicyPending') policyId = Number(p.args.policyId) } catch {}
+        try { const parsed = pool.interface.parseLog(log); if (parsed?.name === 'PolicyPending') policyId = Number(parsed.args.policyId) } catch {}
       }
       if (policyId === null) policyId = Number(await pool.nextPolicyId()) - 1
-      setStep('Step 5 of 5 — proving you paid in full. Only that one yes-or-no becomes public; the amount stays encrypted.')
-      const fhevm = await getFhevm(signer)
-      const policy = await pool.getPolicy(policyId)
-      const paid = await fhevm.decryptPublicValuesWithSignatures({ encryptedValues: [policy[4]] })
-      await (await pool.finalizeBuy(policyId, paid.checkSignaturesArgs.handlesList,
-        paid.checkSignaturesArgs.abiEncodedCleartexts, paid.checkSignaturesArgs.decryptionProof)).wait()
-      const after = await pool.getPolicy(policyId)
-      setBought({ policyId, status: POLICY_STATUS[Number(after[7])] })
       localStorage.setItem('dune-policy', String(policyId))
+      // Relayer proves paid-in-full and activates — you sign nothing here.
+      setStep('Paid. Activating your policy (relayer proves paid-in-full; only that yes-or-no becomes public)…')
+      let status = null
+      try {
+        const finRes = await fetch('/api/finalize', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ policyId }),
+        })
+        if (finRes.ok) status = (await finRes.json()).status
+      } catch {}
+      if (status === null || status === undefined) {
+        const after = await pool.getPolicy(policyId)
+        status = Number(after[7])
+      }
+      setBought({ policyId, status: POLICY_STATUS[status] })
       setPhase('done'); setStep('')
     } catch (e) {
       setStep(friendlyError(e, 'Buy stopped partway. Check My policy before retrying — you may already have a pending policy, and paying twice helps nobody.'))
@@ -507,8 +521,8 @@ export function GetCover({ account, connect, signerRef, go }) {
               <div><dt>Does not cover</dt><dd>Anything outside that trigger; one claim per policy; duplicate claims pay zero</dd></div>
               <div><dt>How you pay</dt><dd>Confidential cUSD. Paying short voids the policy and auto-refunds</dd></div>
             </dl>
-            <p className="hint">Buying takes five wallet confirmations on testnet: mint test dollars, approve, wrap,
-              allow the pool to pull the premium, then buy. Each step is labelled while it runs. Rejecting any step stops safely.</p>
+            <p className="hint">Buying is one transaction. A relayer loads free test dollars and activates
+              your policy afterwards — you only confirm the payment itself.</p>
             <Status msg={step} />
             <div className="form-nav">
               <Btn kind="ghost" disabled={busy} onClick={startAgain}>Start a new quote</Btn>

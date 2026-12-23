@@ -83,7 +83,7 @@ export default function PrivyWallet(props) {
       config={{
         loginMethods: ['email', 'wallet'],
         appearance: { theme: 'light', accentColor: '#111111', walletChainType: 'ethereum-only' },
-        embeddedWallets: { ethereum: { createOnLogin: 'users-without-wallets' } },
+        embeddedWallets: { ethereum: { createOnLogin: 'users-without-wallets' }, showWalletUIs: false },
         defaultChain: bscTestnet,
         supportedChains: [bscTestnet],
       }}
