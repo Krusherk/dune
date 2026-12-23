@@ -13,7 +13,7 @@ function routeFromHash() {
   return ROUTES.includes(r) ? r : 'home'
 }
 
-function Home({ pool, err, loading, reload, go }) {
+function Home({ pool, err, loading, reload, go, getStarted }) {
   return (
     <>
       <section className="hero">
@@ -31,9 +31,10 @@ function Home({ pool, err, loading, reload, go }) {
         <p className="sub">Get an insurance price without handing over your private answers.
           Your age, income and health stay encrypted. Only you see your premium.</p>
         <div className="hero-ctas">
-          <button className="btn btn-hero" onClick={() => go('cover')}>Get cover</button>
+          <button className="btn btn-hero" onClick={getStarted}>Get started</button>
           <button className="btn btn-hero-outline" onClick={() => go('pool')}>See the pool</button>
         </div>
+        <p className="hero-how"><button className="text-link" onClick={() => go('how')}>How it works</button></p>
         <p className="hero-note">
           {err
             ? <>Pool data temporarily unavailable. <button onClick={reload}>Try again</button></>
@@ -84,18 +85,13 @@ function Home({ pool, err, loading, reload, go }) {
               status without connecting. A wallet is required to get a quote, buy, claim, run a
               solvency check, or decrypt your own amounts. Decrypting is a free signature, never a payment.</p>
             <div className="btnrow">
-              <button className="btn btn-main" onClick={() => go('cover')}>Get cover</button>
-              <button className="btn btn-second" onClick={() => go('app')}>Open the app</button>
+              <button className="btn btn-main" onClick={getStarted}>Get started</button>
             </div>
           </div>
         </div>
       </section>
       <footer className="footer">
         <span>dune — insurance that doesn’t ask you to tell. Mutual cover on testnet, not a licensed insurer.</span>
-        <nav aria-label="Footer">
-          {[['cover', 'Get cover'], ['policy', 'My policy'], ['pool', 'Pool'], ['claim', 'Claim'], ['how', 'How it works']]
-            .map(([r, label]) => <button key={r} onClick={() => go(r)}>{label}</button>)}
-        </nav>
       </footer>
     </>
   )
@@ -108,6 +104,7 @@ function App() {
   const [walletMsg, setWalletMsg] = useState('')
   const signerRef = useRef(null)
   const connectRef = useRef(null)
+  const pendingStart = useRef(false)
   const msgTimer = useRef(null)
 
   const flash = m => {
@@ -142,10 +139,24 @@ function App() {
 
   const go = r => { window.location.hash = `/${r}` }
 
+  // Homepage entry: Get started logs in (Privy) then lands in the app.
+  function getStarted() {
+    if (account) { go('app'); return }
+    pendingStart.current = true
+    connect()
+  }
+
+  useEffect(() => {
+    if (account && pendingStart.current) {
+      pendingStart.current = false
+      go('app')
+    }
+  }, [account]) // eslint-disable-line react-hooks/exhaustive-deps
+
   async function connect() {
     if (HAS_PRIVY) {
-      if (connectRef.current) connectRef.current()
-      else flash('Use the Connect wallet button at the top.')
+      if (!connectRef.current || connectRef.current() === false)
+        flash('Login is still loading — tap Get started again in a second.')
       return
     }
     if (!window.ethereum) {
@@ -174,11 +185,12 @@ function App() {
     }
   }
 
+  const onHome = route === 'home'
   const connectButton = HAS_PRIVY ? (
-    <Suspense fallback={<button className="connect" disabled>Connect wallet</button>}>
-      <PrivyWallet onAccount={setAccount} signerRef={signerRef} connectRef={connectRef} flash={flash} />
+    <Suspense fallback={onHome ? null : <button className="connect" disabled>Connect wallet</button>}>
+      <PrivyWallet onAccount={setAccount} signerRef={signerRef} connectRef={connectRef} flash={flash} hideButton={onHome} />
     </Suspense>
-  ) : (
+  ) : onHome ? null : (
     <button className="connect" onClick={connect} aria-label={account ? `Connected wallet ${account}` : 'Connect wallet'}>
       {account ? short(account) : 'Connect wallet'}
     </button>
@@ -187,7 +199,7 @@ function App() {
   return (
     <Shell route={route} go={go} account={account} connect={connect} walletMsg={walletMsg}
       connectButton={connectButton} bare={route === 'home'}>
-      {route === 'home' && <Home pool={pool} err={err} loading={loading} reload={reload} go={go} />}
+      {route === 'home' && <Home pool={pool} err={err} loading={loading} reload={reload} go={go} getStarted={getStarted} />}
       {route === 'app' && <Dashboard pool={pool} err={err} loading={loading} reload={reload} go={go} account={account} connect={connect} />}
       {route === 'cover' && <GetCover account={account} connect={connect} signerRef={signerRef} go={go} />}
       {route === 'policy' && <MyPolicy account={account} connect={connect} signerRef={signerRef} go={go} />}

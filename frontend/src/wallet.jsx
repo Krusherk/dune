@@ -5,15 +5,16 @@ import { BrowserProvider } from 'ethers'
 
 const appId = import.meta.env.VITE_PRIVY_APP_ID
 
-function Bridge({ onAccount, signerRef, connectRef, flash }) {
+function Bridge({ onAccount, signerRef, connectRef, flash, hideButton }) {
   const { ready, authenticated, login, logout } = usePrivy()
   const { wallets } = useWallets()
   const wallet = wallets[0]
 
   useEffect(() => {
     connectRef.current = () => {
-      if (!ready) return
+      if (!ready) return false
       if (!authenticated) login()
+      return true
     }
   }, [ready, authenticated, login, connectRef])
 
@@ -40,6 +41,7 @@ function Bridge({ onAccount, signerRef, connectRef, flash }) {
     return () => { cancelled = true }
   }, [authenticated, wallet?.address, ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (hideButton) return null
   if (!ready) return <button className="connect" disabled>Connect wallet</button>
   if (!authenticated) return <button className="connect" onClick={login}>Connect wallet</button>
   const addr = wallet?.address || ''

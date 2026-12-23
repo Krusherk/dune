@@ -276,7 +276,8 @@ input[type='range']{width:100%;height:48px;accent-color:var(--ink)}
 .hero-ctas .btn{--capw:49px;flex:1;min-height:74px;font-size:19.5px;padding:18px 40px}
 .btn-hero{--bl:url('/assets/buttons/pill-lime-l.png');--br:url('/assets/buttons/pill-lime-r.png');--bimg:url('/assets/buttons/pill-lime-mid.png');color:var(--ink)}
 .btn-hero-outline{--bl:url('/assets/buttons/pill-white-l.png');--br:url('/assets/buttons/pill-white-r.png');--bimg:url('/assets/buttons/pill-white-mid.png');color:var(--ink)}
-.hero-note{margin-top:22px;font-size:15.5px;font-weight:650;color:#10202F;
+.hero-how{margin:8px 0 0}
+.hero-note{margin-top:14px;font-size:15.5px;font-weight:650;color:#10202F;
   background:rgba(255,255,255,.78);border-radius:999px;padding:10px 20px;backdrop-filter:blur(8px)}
 .hero-note button{border:0;background:none;color:#0747B8;font-weight:800;text-decoration:underline;padding:10px 4px;min-height:44px}
 .hero-collage{position:absolute;inset:0;pointer-events:none;z-index:0}

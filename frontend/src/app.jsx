@@ -186,6 +186,7 @@ export function Shell({ route, go, account, connect, walletMsg, connectButton, c
   return (
     <div className={`frame route-${route}`}>
       <Collage route={route} />
+      {bare ? connectButton : <>
       <header className="appbar">
         <button className="wordmark" onClick={() => nav('home')} aria-label="Dune home">
           <span className="logo-mark" aria-hidden="true" />dune
@@ -200,9 +201,10 @@ export function Shell({ route, go, account, connect, walletMsg, connectButton, c
           {connectButton || <button className="connect" onClick={connect}>{account ? short(account) : 'Connect wallet'}</button>}
         </div>
       </header>
+      </>}
       {walletMsg && <div className="wallet-toast" role="status">{walletMsg}</div>}
       <main className={bare ? 'shell-bare' : 'shell-main'}>{children}</main>
-      {menu && (
+      {!bare && menu && (
         <div className="menu-sheet" role="menu" aria-label="More">
           {[['claim', 'Claim'], ['how', 'How it works'], ['home', 'About Dune']].map(([r, label]) => (
             <button key={r} role="menuitem" className={route === r ? 'on' : ''} onClick={() => nav(r)}>{label}</button>
@@ -210,14 +212,14 @@ export function Shell({ route, go, account, connect, walletMsg, connectButton, c
           <button role="menuitem" onClick={() => setMenu(false)}>Close</button>
         </div>
       )}
-      <nav className="bottomnav" aria-label="Primary mobile">
+      {!bare && <nav className="bottomnav" aria-label="Primary mobile">
         {BOTTOM.map(([r, label]) => (
           <button key={r} className={route === r ? 'on' : ''} aria-current={route === r ? 'page' : undefined}
             onClick={() => nav(r)}>{label}</button>
         ))}
         <button className={menu || route === 'claim' || route === 'how' ? 'on' : ''} aria-expanded={menu}
           onClick={() => setMenu(m => !m)}>More</button>
-      </nav>
+      </nav>}
     </div>
   )
 }
