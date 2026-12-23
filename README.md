@@ -40,8 +40,8 @@ amounts.
 
 ## What Dune is
 
-Dune is a mutual cover pool for income interruption, built for gig workers
-and freelancers. Members pay premiums into one pool. When a member cannot
+Dune is a mutual cover pool for income interruption, built for people who
+work for themselves — freelance, contract, or app work. Members pay premiums into one pool. When a member cannot
 work and a claim is approved, the pool pays the cover amount the member
 bought.
 
