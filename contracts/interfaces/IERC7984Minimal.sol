@@ -28,6 +28,19 @@ interface IERC7984Minimal {
         bytes calldata inputProof
     ) external returns (euint64 transferred);
 
+    /// @notice Push-payment: transfer + receiver callback in ONE user tx.
+    ///         Receiver must implement onConfidentialTransferReceived.
+    function confidentialTransferAndCall(address to, euint64 amount, bytes calldata data)
+        external
+        returns (euint64 transferred);
+
+    function confidentialTransferAndCall(
+        address to,
+        externalEuint64 encryptedAmount,
+        bytes calldata inputProof,
+        bytes calldata data
+    ) external returns (euint64 transferred);
+
     /// @notice Grant `operator` the right to move the caller's confidential balance until `until`.
     function setOperator(address operator, uint48 until) external;
 
