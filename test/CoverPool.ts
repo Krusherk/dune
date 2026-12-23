@@ -167,6 +167,66 @@ describe("CoverPool — confidential mutual cover", function () {
     ).to.be.rejected;
   });
 
+  it("v2 push buy: ONE transferAndCall tx, no operator grant, policy active after relayer finalize", async function () {
+    await seedPool(2_000n * U);
+    await (await token.mint(alice.address, 100n * U)).wait();
+    const quoteId = await makeQuote(alice, [0, 0, 0, 0, 0], 1_000n * U);
+    const premium = await decryptPremium(quoteId, alice);
+    expect(await token.isOperator(alice.address, poolAddr)).to.equal(false);
+    const enc = await fhevm.helpers.encryptUint64({
+      value: premium, contractAddress: tokenAddr, userAddress: alice.address,
+    });
+    const data = ethers.AbiCoder.defaultAbiCoder().encode(["uint256"], [quoteId]);
+    const tx = await token.connect(alice)["confidentialTransferAndCall(address,bytes32,bytes,bytes)"](
+      poolAddr, enc.externalEuint64, enc.inputProof, data);
+    await tx.wait();
+    const policyId = (await pool.nextPolicyId()) - 1n;
+    const policy = await pool.getPolicy(policyId);
+    expect(policy.status).to.equal(1n); // PendingPayment
+    // finalize by a stranger/relayer, not the user
+    const { clearValue, checkSignaturesArgs } = await fhevm.helpers.decryptPublicBoolWithSignatures({
+      ebool: policy.paidInFullHandle,
+    });
+    expect(clearValue).to.equal(true);
+    await (await pool.connect(stranger).finalizeBuy(policyId,
+      checkSignaturesArgs.handlesList, checkSignaturesArgs.abiEncodedCleartexts,
+      checkSignaturesArgs.decryptionProof)).wait();
+    expect((await pool.getPolicy(policyId)).status).to.equal(2n); // Active
+    expect(await decryptBalance(alice)).to.equal(80n * U);
+  });
+
+  it("v2 push buy: short payment voids + refunds; wrong payer and replay revert", async function () {
+    await seedPool(2_000n * U);
+    await (await token.mint(alice.address, 100n * U)).wait();
+    await (await token.mint(bob.address, 100n * U)).wait();
+    const quoteId = await makeQuote(alice, [0, 0, 0, 0, 0], 1_000n * U); // premium 20
+    const data = ethers.AbiCoder.defaultAbiCoder().encode(["uint256"], [quoteId]);
+    // bob cannot pay alice's quote
+    let enc = await fhevm.helpers.encryptUint64({ value: 20n * U, contractAddress: tokenAddr, userAddress: bob.address });
+    await expect(token.connect(bob)["confidentialTransferAndCall(address,bytes32,bytes,bytes)"](
+      poolAddr, enc.externalEuint64, enc.inputProof, data)).to.be.revertedWithCustomError(pool, "NotQuoteUser");
+    expect(await decryptBalance(bob)).to.equal(100n * U); // transfer unwound
+    // alice underpays (5 < 20): pending, then void + full refund on finalize
+    enc = await fhevm.helpers.encryptUint64({ value: 5n * U, contractAddress: tokenAddr, userAddress: alice.address });
+    await (await token.connect(alice)["confidentialTransferAndCall(address,bytes32,bytes,bytes)"](
+      poolAddr, enc.externalEuint64, enc.inputProof, data)).wait();
+    const policyId = (await pool.nextPolicyId()) - 1n;
+    const policy = await pool.getPolicy(policyId);
+    const { clearValue, checkSignaturesArgs } = await fhevm.helpers.decryptPublicBoolWithSignatures({
+      ebool: policy.paidInFullHandle,
+    });
+    expect(clearValue).to.equal(false);
+    await (await pool.connect(stranger).finalizeBuy(policyId,
+      checkSignaturesArgs.handlesList, checkSignaturesArgs.abiEncodedCleartexts,
+      checkSignaturesArgs.decryptionProof)).wait();
+    expect((await pool.getPolicy(policyId)).status).to.equal(5n); // Void
+    expect(await decryptBalance(alice)).to.equal(100n * U);
+    // replay same quote reverts
+    enc = await fhevm.helpers.encryptUint64({ value: 20n * U, contractAddress: tokenAddr, userAddress: alice.address });
+    await expect(token.connect(alice)["confidentialTransferAndCall(address,bytes32,bytes,bytes)"](
+      poolAddr, enc.externalEuint64, enc.inputProof, data)).to.be.revertedWithCustomError(pool, "QuoteUsed");
+  });
+
   it("short premium voids the policy and refunds instead of issuing cover", async function () {
     await seedPool(2_000n * U);
     await (await token.mint(alice.address, 5n * U)).wait(); // premium is 20
