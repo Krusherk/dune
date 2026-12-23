@@ -5,7 +5,7 @@
 // with a real verifier of the underlying facts.
 import { Contract, JsonRpcProvider, Wallet, getBytes, isAddress } from 'ethers'
 
-const POOL = '0x4500F031E1c6f9e8979d60bCd851be14C3d8Fe94'
+const POOL = '0x505c12C3140202C8B9362a22C7D19eDF604aa05c'
 const RPC = process.env.BSC_TESTNET_RPC_URL || 'https://bsc-testnet-dataseed.bnbchain.org'
 const ABI = [
   'function attestationNonce(address) view returns (uint256)',
