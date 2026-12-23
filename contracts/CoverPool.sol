@@ -158,6 +158,7 @@ contract CoverPool is ZamaBscConfig {
     error Reentrant();
     error ZeroAddress();
     error DuplicateJuror();
+    error NotToken();
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert NotOwner();
@@ -353,6 +354,59 @@ contract CoverPool is ZamaBscConfig {
             status: PolicyStatus.PendingPayment
         });
         emit PolicyPending(policyId, msg.sender, quoteId);
+    }
+
+    /// @notice ONE-transaction buy (v2 push model). The user calls
+    ///         token.confidentialTransferAndCall(pool, encryptedPremium,
+    ///         proof, abi.encode(quoteId)) — no mint/approve/wrap/setOperator
+    ///         signatures from the user. The token moves
+    ///         min(amount, balance) and calls this hook with the amount
+    ///         actually moved. Paid-in-full is checked on ciphertexts exactly
+    ///         as in buyPolicy; a short payment voids + refunds in
+    ///         finalizeBuy (permissionless, run by a relayer so the user
+    ///         never signs it). Returning an encrypted true accepts.
+    /// @dev Only the settlement token may call this. Invalid quotes revert,
+    ///      which unwinds the whole transfer — funds never strand here.
+    function onConfidentialTransferReceived(
+        address,
+        address from,
+        euint64 amount,
+        bytes calldata data
+    ) external nonReentrant returns (ebool) {
+        if (msg.sender != address(token)) revert NotToken();
+        uint256 quoteId = abi.decode(data, (uint256));
+        Quote storage q = _quotes[quoteId];
+        if (q.user == address(0)) revert QuoteNotFound();
+        if (q.user != from) revert NotQuoteUser();
+        if (q.used) revert QuoteUsed();
+        if (block.timestamp > q.expiry) revert QuoteExpired();
+        q.used = true;
+
+        FHE.allowThis(amount);
+        FHE.allow(amount, from);
+        ebool paidInFull = FHE.eq(amount, q.premium);
+        FHE.allowThis(paidInFull);
+        FHE.makePubliclyDecryptable(paidInFull);
+
+        uint256 policyId = nextPolicyId++;
+        _policies[policyId] = Policy({
+            holder: from,
+            quoteId: quoteId,
+            cover: q.cover,
+            premiumPaid: amount,
+            paidInFull: paidInFull,
+            start: uint64(block.timestamp),
+            expiry: uint64(block.timestamp) + POLICY_TERM,
+            status: PolicyStatus.PendingPayment
+        });
+        emit PolicyPending(policyId, from, quoteId);
+        // The token consumes this ebool in its refund leg
+        // (FHE.select(success, 0, sent)), so it needs ACL on the handle —
+        // without this grant the live ERC7984 token reverts ACLNotAllowed
+        // (0x9de3392c) and the whole buy unwinds.
+        ebool accepted = FHE.asEbool(true);
+        FHE.allowTransient(accepted, address(token));
+        return accepted;
     }
 
     /// @notice Activate (paid in full) or void+refund (short) a pending policy.
