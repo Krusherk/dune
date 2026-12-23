@@ -19,11 +19,12 @@ yes-or-no answer and nothing else.
 Built for gig workers and freelancers who lose income when they cannot work.
 
 Live on BNB Smart Chain testnet:
-`0x4500F031E1c6f9e8979d60bCd851be14C3d8Fe94`
-(deploy tx `0x411a42cdb158a160d21a4b5fadc60e4de61402fa54f168707cd7bb0db82a3c6b`).
-A full run is already on-chain: quote, premium decrypted by the user (2 cUSD
-on 100 cover), policy activated, pool solvency proven, claim paid out
-(100 cUSD, decrypted by the claimant). Tx hashes in `deployments/`.
+`0x505c12C3140202C8B9362a22C7D19eDF604aa05c`
+(deploy tx `0x8c4933cfd4f09e28242c35cdbbf4d85b041ca43bc065d99a1cb4fdb2854bd718`).
+Buying cover takes three signatures: the quote, a free signature to decrypt
+your premium, and one payment transaction. A live run is already on-chain:
+quote, premium decrypted by the user (2 cUSD on 100 cover), one payment
+transaction, policy active. Tx hashes in `deployments/`.
 
 ## How it works
 
