@@ -307,6 +307,17 @@ export function Dashboard({ pool, err, loading, reload, go, account, connect }) 
           </button>
         ))}
       </nav>
+      <section className="surface how-steps" aria-label="How Dune works">
+        <h2>How it works, in plain words</h2>
+        <ol>
+          <li><strong>Answer 5 questions.</strong> Age band, income steadiness, work risk, health flag, past claims. They are encrypted in your browser before anything is sent — nobody sees your answers, not even us.</li>
+          <li><strong>Pick how much cover you want</strong> (10–5,000 test dollars, 30 days), then tap “Encrypt answers &amp; get my price”. Confirm in your wallet. This needs a little test BNB for gas — copy your address at the top to fund it from a faucet.</li>
+          <li><strong>Only you see your price.</strong> The contract works out your premium on the encrypted answers (2%–8% of cover). Tap decrypt and sign — that signature is free, it is not a payment.</li>
+          <li><strong>Buy if you like the price.</strong> The site mints free test dollars for you and pays the premium in confidential cUSD. Your policy then shows under My policy.</li>
+          <li><strong>If your income stops, file a claim.</strong> A jury checks the trigger happened; they never see your answers or amounts. Approved claims pay your full cover.</li>
+        </ol>
+        <p>Everything runs on BNB testnet with test money — no real funds. Your wallet address is at the top right: tap it to copy it. Disconnect is in the small ▾ menu next to it.</p>
+      </section>
       <p className="fineprint">Mutual cover pool on testnet — not a licensed insurer. Answer checking uses a mock attestor in this demo; the encryption and pricing are real.</p>
     </>
   )

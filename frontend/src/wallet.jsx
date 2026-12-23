@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { PrivyProvider, usePrivy, useWallets } from '@privy-io/react-auth'
 import { bscTestnet } from 'viem/chains'
 import { BrowserProvider } from 'ethers'
@@ -46,10 +46,33 @@ function Bridge({ onAccount, signerRef, connectRef, flash, hideButton }) {
   if (!authenticated) return <button className="connect" onClick={login}>Connect wallet</button>
   const addr = wallet?.address || ''
   const label = addr ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : 'Connected'
+  return <WalletChip addr={addr} label={label} logout={logout} flash={flash} />
+}
+
+function WalletChip({ addr, label, logout, flash }) {
+  const [copied, setCopied] = useState(false)
+  const [open, setOpen] = useState(false)
+  async function copy() {
+    try { await navigator.clipboard.writeText(addr) } catch {
+      const t = document.createElement('textarea'); t.value = addr; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove()
+    }
+    setCopied(true); flash?.('Wallet address copied.')
+    setTimeout(() => setCopied(false), 2000)
+  }
   return (
-    <button className="connect" onClick={logout} aria-label={`Connected wallet ${addr}. Tap to disconnect`}>
-      {label}
-    </button>
+    <span className="wallet-chip">
+      <button className="connect" onClick={copy} aria-label={`Copy wallet address ${addr}`} title="Tap to copy address">
+        {copied ? 'Copied ✓' : `${label} ⧉`}
+      </button>
+      <button className="connect wallet-menu-btn" onClick={() => setOpen(o => !o)} aria-label="Wallet options" aria-expanded={open}>▾</button>
+      {open && (
+        <span className="wallet-menu" role="menu">
+          <span className="wallet-menu-addr">{addr}</span>
+          <button role="menuitem" onClick={() => { copy(); setOpen(false) }}>Copy address</button>
+          <button role="menuitem" onClick={logout}>Disconnect</button>
+        </span>
+      )}
+    </span>
   )
 }
 
