@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause-Clear
 pragma solidity ^0.8.24;
 
-import {FHE, euint64, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
+import {FHE, ebool, euint64, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
 import {ZamaBscConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 import {IERC7984Minimal} from "../interfaces/IERC7984Minimal.sol";
 
@@ -11,6 +11,12 @@ import {IERC7984Minimal} from "../interfaces/IERC7984Minimal.sol";
 ///         On BSC testnet CoverPool is pointed at the official cUSDCMock instead.
 ///         This is NOT a production token: mint is permissionless and there is
 ///         no wrap/unwrap, no total-supply accounting, no ERC-165.
+interface IERC7984ReceiverMock {
+    function onConfidentialTransferReceived(address operator, address from, euint64 amount, bytes calldata data)
+        external
+        returns (ebool);
+}
+
 contract MockConfidentialToken is IERC7984Minimal, ZamaBscConfig {
     string public constant name = "Mock Confidential USD";
     string public constant symbol = "cMOCK";
@@ -72,6 +78,42 @@ contract MockConfidentialToken is IERC7984Minimal, ZamaBscConfig {
     ) external override returns (euint64) {
         if (msg.sender != from && !isOperator(from, msg.sender)) revert NotOperator();
         return _transfer(from, to, FHE.fromExternal(encryptedAmount, inputProof));
+    }
+
+    function confidentialTransferAndCall(address to, euint64 amount, bytes calldata data)
+        external
+        override
+        returns (euint64 moved)
+    {
+        moved = _transfer(msg.sender, to, amount);
+        FHE.allowTransient(moved, to);
+        ebool success = IERC7984ReceiverMock(to).onConfidentialTransferReceived(msg.sender, msg.sender, moved, data);
+        _refundIfRejected(to, moved, success);
+    }
+
+    function confidentialTransferAndCall(
+        address to,
+        externalEuint64 encryptedAmount,
+        bytes calldata inputProof,
+        bytes calldata data
+    ) external override returns (euint64 moved) {
+        euint64 amount = FHE.fromExternal(encryptedAmount, inputProof);
+        FHE.allowTransient(amount, msg.sender);
+        moved = _transfer(msg.sender, to, amount);
+        FHE.allowTransient(moved, to);
+        ebool success = IERC7984ReceiverMock(to).onConfidentialTransferReceived(msg.sender, msg.sender, moved, data);
+        _refundIfRejected(to, moved, success);
+    }
+
+    /// @dev Mirror real ERC7984: the token consumes the callback's ebool in
+    ///      FHE.select(success, 0, sent) for the refund leg, so the receiver
+    ///      MUST grant the token ACL on the returned handle or this reverts
+    ///      (live BSC cUSDC reverted the v2 buy exactly here, 23 Dec 2026).
+    function _refundIfRejected(address to, euint64 moved, ebool success) internal {
+        euint64 refund = FHE.select(success, FHE.asEuint64(0), moved);
+        FHE.allowThis(refund);
+        _store(to, FHE.sub(_balanceOf(to), refund));
+        _store(msg.sender, FHE.add(_balanceOf(msg.sender), refund));
     }
 
     function _balanceOf(address account) internal returns (euint64 bal) {
