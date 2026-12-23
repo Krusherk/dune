@@ -12,8 +12,8 @@ import time
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ADDRESS = "0x4500F031E1c6f9e8979d60bCd851be14C3d8Fe94"
-CREATION_TX = "0x411a42cdb158a160d21a4b5fadc60e4de61402fa54f168707cd7bb0db82a3c6b"
+ADDRESS = "0x505c12C3140202C8B9362a22C7D19eDF604aa05c"
+CREATION_TX = "0x8c4933cfd4f09e28242c35cdbbf4d85b041ca43bc065d99a1cb4fdb2854bd718"
 
 
 def call(url, payload=None):
@@ -29,11 +29,18 @@ def call(url, payload=None):
 
 
 def main():
-    build_info = [
-        p
-        for p in glob.glob(os.path.join(ROOT, "artifacts/build-info/*.json"))
-        if not p.endswith(".output.json")
-    ][0]
+    # Pick the build-info whose CoverPool source matches the file on disk
+    # (older build-infos for previous versions also live here).
+    disk = open(os.path.join(ROOT, "contracts/CoverPool.sol")).read()
+    build_info = None
+    for p in glob.glob(os.path.join(ROOT, "artifacts/build-info/*.json")):
+        if p.endswith(".output.json"):
+            continue
+        srcs = json.load(open(p))["input"]["sources"]
+        for k, v in srcs.items():
+            if k.endswith("CoverPool.sol") and v.get("content") == disk:
+                build_info = p
+    assert build_info, "no build-info matches contracts/CoverPool.sol"
     info = json.load(open(build_info))
     status, body = call(
         f"https://sourcify.dev/server/v2/verify/97/{ADDRESS}",
