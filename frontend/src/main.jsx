@@ -200,12 +200,12 @@ function App() {
     <Shell route={route} go={go} account={account} connect={connect} walletMsg={walletMsg}
       connectButton={connectButton} bare={route === 'home'}>
       {route === 'home' && <Home pool={pool} err={err} loading={loading} reload={reload} go={go} getStarted={getStarted} />}
-      {route === 'app' && <Dashboard pool={pool} err={err} loading={loading} reload={reload} go={go} account={account} connect={connect} />}
-      {route === 'cover' && <GetCover account={account} connect={connect} signerRef={signerRef} go={go} />}
-      {route === 'policy' && <MyPolicy account={account} connect={connect} signerRef={signerRef} go={go} />}
-      {route === 'pool' && <Pool pool={pool} err={err} loading={loading} reload={reload} account={account} connect={connect} signerRef={signerRef} />}
-      {route === 'claim' && <Claim account={account} connect={connect} signerRef={signerRef} go={go} />}
-      {route === 'how' && <How go={go} />}
+      {route === 'app' && <Dashboard pool={pool} err={err} loading={loading} reload={reload} go={go} account={account} connect={connect} route={route} />}
+      {route === 'cover' && <GetCover account={account} connect={connect} signerRef={signerRef} go={go} route={route} />}
+      {route === 'policy' && <MyPolicy account={account} connect={connect} signerRef={signerRef} go={go} route={route} />}
+      {route === 'pool' && <Pool pool={pool} err={err} loading={loading} reload={reload} account={account} connect={connect} signerRef={signerRef} go={go} route={route} />}
+      {route === 'claim' && <Claim account={account} connect={connect} signerRef={signerRef} go={go} route={route} />}
+      {route === 'how' && <How go={go} route={route} />}
     </Shell>
   )
 }

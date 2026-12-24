@@ -127,36 +127,36 @@ export function Status({ msg, tone }) {
 
 const COLLAGE = {
   app: [
-    ['card.png','float-a', {left:'-6%',top:'110px',width:'235px','--r':'-5deg'}],
+    ['card.png','float-a', {left:'-4%',bottom:'1%',width:'205px','--r':'-5deg'}],
     ['keychain.png','float-swing', {right:'1%',top:'96px',width:'168px','--r':'5deg'}],
     ['butterfly.png','float-flutter hide-mobile', {right:'16%',top:'300px',width:'110px','--r':'6deg'}],
-    ['star.png','float-b hide-mobile', {left:'-2%',bottom:'4%',width:'180px','--r':'-6deg'}],
+    ['star.png','float-b hide-mobile', {right:'-2%',bottom:'1%',width:'150px','--r':'-6deg'}],
   ],
   cover: [
-    ['sticker.png','float-b', {left:'-1%',top:'120px',width:'150px','--r':'-8deg'}],
+    ['sticker.png','float-b hide-mobile', {right:'3%',bottom:'2%',width:'130px','--r':'-8deg'}],
     ['umbrella.png','float-a', {right:'-1%',top:'110px',width:'190px','--r':'4deg'}],
     ['keychain.png','float-swing hide-mobile', {left:'2%',bottom:'6%',width:'150px','--r':'6deg'}],
     ['butterfly.png','float-flutter hide-mobile', {right:'8%',bottom:'14%',width:'105px','--r':'-5deg'}],
   ],
   policy: [
     ['card.png','float-a', {right:'-2%',top:'104px',width:'260px','--r':'5deg'}],
-    ['star.png','float-b', {left:'-2%',top:'150px',width:'170px','--r':'-7deg'}],
+    ['star.png','float-b hide-mobile', {left:'-2%',bottom:'2%',width:'150px','--r':'-7deg'}],
     ['ticket.png','float-a hide-mobile', {left:'-2%',bottom:'5%',width:'240px','--r':'-4deg'}],
   ],
   pool: [
     ['oasis.png','float-a', {right:'-1%',top:'100px',width:'270px','--r':'2deg'}],
-    ['coins.png','float-b', {left:'-4.5%',top:'165px',width:'155px','--r':'-4deg'}],
+    ['coins.png','float-b hide-mobile', {left:'-3%',bottom:'2%',width:'145px','--r':'-4deg'}],
     ['orbit-coin.png','float-a hide-mobile', {left:'3%',bottom:'5%',width:'150px','--r':'0deg'}],
     ['butterfly.png','float-flutter hide-mobile', {right:'18%',bottom:'16%',width:'100px','--r':'7deg'}],
   ],
   claim: [
     ['ticket.png','float-a', {right:'-3%',top:'112px',width:'245px','--r':'5deg'}],
-    ['star.png','float-swing', {left:'-1%',top:'120px',width:'165px','--r':'-6deg'}],
+    ['star.png','float-swing hide-mobile', {left:'-2%',bottom:'2%',width:'150px','--r':'-6deg'}],
     ['coins.png','float-b hide-mobile', {right:'2%',bottom:'5%',width:'170px','--r':'4deg'}],
   ],
   how: [
     ['keychain.png','float-swing', {right:'1%',top:'100px',width:'160px','--r':'6deg'}],
-    ['sticker.png','float-b hide-mobile', {left:'-1%',top:'170px',width:'145px','--r':'-8deg'}],
+    ['sticker.png','float-b hide-mobile', {right:'2%',bottom:'2%',width:'130px','--r':'-8deg'}],
     ['butterfly.png','float-flutter hide-mobile', {left:'4%',bottom:'8%',width:'105px','--r':'5deg'}],
   ],
 }
@@ -189,13 +189,8 @@ export function Shell({ route, go, account, connect, walletMsg, connectButton, c
         <button className="wordmark" onClick={() => nav('home')} aria-label="Dune home">
           <span className="logo-mark" aria-hidden="true" />dune
         </button>
-        <nav className="appnav" aria-label="Primary">
-          {NAV.map(([r, label]) => (
-            <button key={r} className={route === r ? 'on' : ''} aria-current={route === r ? 'page' : undefined}
-              onClick={() => nav(r)}>{label}</button>
-          ))}
-        </nav>
         <div className="appbar-actions">
+          <span className="net-pill"><span className="net-dot" aria-hidden="true" />BNB Testnet</span>
           {connectButton || <button className="connect" onClick={connect}>{account ? short(account) : 'Connect wallet'}</button>}
         </div>
       </header>
@@ -222,11 +217,24 @@ export function Shell({ route, go, account, connect, walletMsg, connectButton, c
   )
 }
 
+export function AppNav({ route, go }) {
+  return (
+    <nav className="appnav" aria-label="Primary">
+      {NAV.map(([r, label]) => (
+        <button key={r} className={route === r ? 'on' : ''} aria-current={route === r ? 'page' : undefined}
+          onClick={() => go(r)}>{label === 'Home' ? 'Dashboard' : label}</button>
+      ))}
+    </nav>
+  )
+}
+
 export function PageHead({ kicker, title, lede }) {
+  const words = title.split(' ')
+  const last = words.pop()
   return (
     <div className="pagehead">
       <div className="kicker">{kicker}</div>
-      <h1>{title}</h1>
+      <h1>{words.join(' ')} <span className="hl">{last}</span></h1>
       <p>{lede}</p>
     </div>
   )
@@ -273,50 +281,97 @@ export function PoolStatus({ pool, err, loading, reload, go, compact }) {
   )
 }
 
-export function Dashboard({ pool, err, loading, reload, go, account, connect }) {
+export function Dashboard({ pool, err, loading, reload, go, account, connect, route }) {
+  const solvent = pool ? (pool.known ? (pool.solvent ? 'Yes' : 'No') : 'Not checked') : '—'
   return (
     <>
       <PageHead kicker="Dune app · BNB testnet" title={account ? 'Welcome back.' : 'Cover, without telling.'}
         lede="Income-interruption cover for people who work for themselves — freelance, contract, or app work — priced on encrypted answers. Explore everything without a wallet — you only need one to get a quote, buy, claim, or decrypt your own amounts." />
-      <div className="dash-grid">
-        <PoolStatus pool={pool} err={err} loading={loading} reload={reload} go={go} />
-        <section className="surface" aria-label="Your next step">
-          <h2>{account ? 'Your next step' : 'Start here'}</h2>
-          <p>{account
-            ? 'Get a quote in six short steps, or check a policy you already hold.'
-            : 'Answer five private questions first. Connect a wallet only when you are ready for your price — signing a quote is a transaction; decrypting your premium is a free signature, not a payment.'}</p>
-          <div className="btnrow">
-            <Btn onClick={() => go('cover')}>Get cover</Btn>
-            <Btn kind="second" onClick={() => go('policy')}>My policy</Btn>
-          </div>
-          {!account && <button className="text-link" onClick={connect}>Connect wallet now</button>}
-        </section>
+      <div className="app-shell">
+        <AppNav route={route} go={go} />
+        <div className="dash-grid">
+          <section className="col" aria-label="Your cover">
+            <h2 className="col-head">Your cover</h2>
+            <p className="col-lede">Priced on encrypted answers. Your amounts stay hidden until you reveal them.</p>
+            <div className="panel outline">
+              <div className="panel-row">
+                <div>
+                  <div className="plabel">Cover amount</div>
+                  <div className="pbig">••••</div>
+                  <div className="psub">Encrypted · only you can read it</div>
+                </div>
+                <div className="token-pill"><span className="coin" aria-hidden="true">$</span>cUSD<span className="chev" aria-hidden="true">⌄</span></div>
+              </div>
+              <div className="reveal-row"><span className="masked">•••• cUSD</span>
+                <button className="btn-reveal" onClick={() => go('policy')}>Reveal</button></div>
+            </div>
+            <div className="fee-row"><span>Wallet</span><b className={account ? 'yes' : ''}>{account ? short(account) : 'Not connected'}</b></div>
+            <div className="fee-row"><span>Cover period</span><span>30 days</span></div>
+            <div className="fee-row"><span>Premium</span><span>•••• cUSD</span></div>
+            <Btn onClick={() => go('cover')} className="wide">Get cover</Btn>
+            <Btn kind="second" onClick={() => go('claim')} className="wide">File a claim</Btn>
+            {!account && <button className="text-link" onClick={connect}>Connect wallet now</button>}
+          </section>
+          <section className="col" aria-label="Pool">
+            <div className="poolhead">
+              <div className="poolicon" aria-hidden="true">$</div>
+              <div>
+                <h2>Dune Cover Pool</h2>
+                <div className="poolmeta"><span className="zbadge" aria-hidden="true">Z</span> via Zama FHE · BNB Chain testnet · cUSD
+                  <span className={`live-dot ${err ? 'down' : pool ? 'live' : ''}`}>{err ? 'Unavailable' : pool ? 'Live' : 'Reading'}</span></div>
+              </div>
+            </div>
+            {err ? (
+              <div className="state-box error" role="alert">
+                <strong>Pool data temporarily unavailable</strong><p>{err}</p>
+                <Btn kind="second" onClick={reload} busy={loading}>{loading ? 'Retrying…' : 'Try again'}</Btn>
+              </div>
+            ) : !pool ? (
+              <div className="state-box" role="status"><span className="spinner dark" aria-hidden="true" /> Reading the CoverPool contract…</div>
+            ) : (
+              <>
+                <div className="stats-panel">
+                  <div className="stat"><div className="plabel">Pool solvent</div>
+                    <div className={`stat-v ${solvent === 'Yes' ? 'yes' : ''}`}>{solvent}</div>
+                    <div className="stat-s">Reserves cover claims</div></div>
+                  <div className="stat"><div className="plabel">Premium range</div>
+                    <div className="stat-v">2–8%</div><div className="stat-s">Of cover, by risk tier</div></div>
+                  <div className="stat"><div className="plabel">Cover period</div>
+                    <div className="stat-v">30 days</div><div className="stat-s">10 – 5,000 cUSD</div></div>
+                </div>
+                <div className="stats-panel">
+                  <div className="stat"><div className="plabel">Policies created</div>
+                    <div className="stat-v">{pool.policies}</div><div className="stat-s">On-chain, live</div></div>
+                  <div className="stat"><div className="plabel">Quotes priced</div>
+                    <div className="stat-v">{pool.quotes}</div><div className="stat-s">On ciphertext</div></div>
+                  <div className="stat"><div className="plabel">Claims filed</div>
+                    <div className="stat-v">{pool.claims}</div><div className="stat-s">Jury decides trigger</div></div>
+                </div>
+                <div className="fee-row"><span>Last solvency proof</span>
+                  <span>{pool.at ? new Date(pool.at * 1000).toLocaleString() : '—'}</span></div>
+                <button className="text-link" onClick={() => go('pool')}>How solvency works →</button>
+              </>
+            )}
+            <div className="how-block">
+              <h3>How it works, in plain words</h3>
+              <div className="steps">
+                {[
+                  ['Answer five questions', 'Bands, not exact values. Encrypted in your browser before anything is sent.'],
+                  ['The contract prices the ciphertext', 'Your score and premium are worked out without decrypting your answers.'],
+                  ['Only you read your price', 'Reveal your premium with a free signature. Nobody else can see it.'],
+                  ['Pay once, policy active', 'One payment transaction. Paid-in-full is checked on ciphertext.'],
+                  ['Claim if income stops', 'A jury checks the trigger, never your amounts. Approved claims pay full cover.'],
+                ].map(([t, d], i) => (
+                  <div className="step" key={t}><div className="step-num2" aria-hidden="true">{i + 1}</div>
+                    <div><b>{t}</b><p>{d}</p></div></div>
+                ))}
+              </div>
+              <p className="psub">Your wallet address is at the top right: tap it to copy it. Disconnect is in the small ▾ menu next to it.</p>
+            </div>
+          </section>
+        </div>
+        <p className="shell-foot">Mutual cover pool on testnet — not a licensed insurer. Answer checking uses a mock attestor in this demo; the encryption and pricing are real. Amounts, answers and scores stay encrypted; addresses and timing are public.</p>
       </div>
-      <nav className="shortcut-grid" aria-label="Shortcuts">
-        {[
-          ['cover', 'Get cover', 'Five private answers, one price only you can see.', 'sticker.png'],
-          ['policy', 'My policy', 'Status is public. Your amounts decrypt only for you.', 'card.png'],
-          ['pool', 'Pool', 'One verified yes-or-no: can it pay?', 'oasis.png'],
-          ['claim', 'Claim', 'Jury sees the trigger, never your amounts.', 'ticket.png'],
-        ].map(([r, title, text, asset]) => (
-          <button key={r} className="shortcut" onClick={() => go(r)}>
-            <strong>{title}</strong><span>{text}</span><em aria-hidden="true">→</em>
-            <img src={`/assets/${asset}`} alt="" aria-hidden="true" />
-          </button>
-        ))}
-      </nav>
-      <section className="surface how-steps" aria-label="How Dune works">
-        <h2>How it works, in plain words</h2>
-        <ol>
-          <li><strong>Answer 5 questions.</strong> Age band, income steadiness, work risk, health flag, past claims. They are encrypted in your browser before anything is sent — nobody sees your answers, not even us.</li>
-          <li><strong>Pick how much cover you want</strong> (10–5,000 test dollars, 30 days), then tap “Encrypt answers &amp; get my price”. Confirm in your wallet. This needs a little test BNB for gas — copy your address at the top to fund it from a faucet.</li>
-          <li><strong>Only you see your price.</strong> The contract works out your premium on the encrypted answers (2%–8% of cover). Tap decrypt and sign — that signature is free, it is not a payment.</li>
-          <li><strong>Buy if you like the price.</strong> A relayer loads free test dollars, then you confirm one payment transaction in confidential cUSD. Your policy then shows under My policy.</li>
-          <li><strong>If your income stops, file a claim.</strong> A jury checks the trigger happened; they never see your answers or amounts. Approved claims pay your full cover.</li>
-        </ol>
-        <p>Everything runs on BNB testnet with test money — no real funds. Your wallet address is at the top right: tap it to copy it. Disconnect is in the small ▾ menu next to it.</p>
-      </section>
-      <p className="fineprint">Mutual cover pool on testnet — not a licensed insurer. Answer checking uses a mock attestor in this demo; the encryption and pricing are real.</p>
     </>
   )
 }
@@ -329,7 +384,7 @@ const QUESTIONS = [
   ['Claims in the past?', 'Roughly how many. Encrypted before it leaves your browser.', ['None', 'One', 'Two', 'Three or more']],
 ]
 
-export function GetCover({ account, connect, signerRef, go }) {
+export function GetCover({ account, connect, signerRef, go, route }) {
   const [answers, setAnswers] = useState([null, null, null, null, null])
   const [cover, setCover] = useState(500)
   const [stepIdx, setStepIdx] = useState(0) // 0-4 questions, 5 cover
@@ -445,6 +500,8 @@ export function GetCover({ account, connect, signerRef, go }) {
     <>
       <PageHead kicker="Get cover" title="Get your quote. Keep your answers private."
         lede="Six short steps. Your answers are encrypted in your browser; the contract prices the ciphertext, and only you can decrypt the premium." />
+      <div className="app-shell">
+        <AppNav route={route} go={go} />
       <div className="form-column">
         {phase === 'form' && (
           <section className="surface form-card" aria-label="Quote form">
@@ -544,11 +601,12 @@ export function GetCover({ account, connect, signerRef, go }) {
           </section>
         )}
       </div>
+      </div>
     </>
   )
 }
 
-export function MyPolicy({ account, connect, signerRef, go }) {
+export function MyPolicy({ account, connect, signerRef, go, route }) {
   const [id, setId] = useState(() => localStorage.getItem('dune-policy') || '')
   const [info, setInfo] = useState(null)
   const [msg, setMsg] = useState('')
@@ -593,6 +651,8 @@ export function MyPolicy({ account, connect, signerRef, go }) {
     <>
       <PageHead kicker="My policy" title="Your cover, your numbers."
         lede="Anyone can look up a policy status. The cover and premium decrypt only for the holder's wallet." />
+      <div className="app-shell">
+        <AppNav route={route} go={go} />
       <div className="form-column">
         <section className="surface form-card" aria-label="Policy lookup">
           <h2 className="question">Find a policy</h2>
@@ -630,11 +690,12 @@ export function MyPolicy({ account, connect, signerRef, go }) {
           <Btn onClick={() => go('cover')} className="wide">Get cover</Btn>
         </section>
       </div>
+      </div>
     </>
   )
 }
 
-export function Pool({ pool, err, loading, reload, account, connect, signerRef }) {
+export function Pool({ pool, err, loading, reload, account, connect, signerRef, go, route }) {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   async function runCheck() {
@@ -661,6 +722,8 @@ export function Pool({ pool, err, loading, reload, account, connect, signerRef }
     <>
       <PageHead kicker="The pool" title="Can the pool pay?"
         lede="One mutual pool holds every premium. Solvency is proven on encrypted totals and reveals exactly one bit: yes or no." />
+      <div className="app-shell">
+        <AppNav route={route} go={go} />
       <div className="pool-grid">
         <PoolStatus pool={pool} err={err} loading={loading} reload={reload} />
         <section className="surface" aria-label="Run a solvency check">
@@ -678,11 +741,12 @@ export function Pool({ pool, err, loading, reload, account, connect, signerRef }
           </div>
         </section>
       </div>
+      </div>
     </>
   )
 }
 
-export function Claim({ account, connect, signerRef, go }) {
+export function Claim({ account, connect, signerRef, go, route }) {
   const [policyId, setPolicyId] = useState(() => localStorage.getItem('dune-policy') || '')
   const [claimId, setClaimId] = useState('')
   const [info, setInfo] = useState(null)
@@ -752,6 +816,8 @@ export function Claim({ account, connect, signerRef, go }) {
     <>
       <PageHead kicker="Claim" title="Claim without exposing your cover."
         lede="A 2-of-3 jury approves the trigger without seeing any amounts. The payout stays encrypted; only you can decrypt it." />
+      <div className="app-shell">
+        <AppNav route={route} go={go} />
       <div className="form-column">
         <section className="surface form-card" aria-label="File a claim">
           <h2 className="question">File a claim</h2>
@@ -797,11 +863,12 @@ export function Claim({ account, connect, signerRef, go }) {
         <p className="fineprint">Demo honesty: the jury is three wallets we control and the trigger check is mocked.
           Payout privacy, eligibility maths and the zero-pay path are enforced by the contract itself.</p>
       </div>
+      </div>
     </>
   )
 }
 
-export function How({ go }) {
+export function How({ go, route }) {
   const rows = [
     ['Your answers', 'You', 'No', 'No', 'No'],
     ['Risk score', 'No one', 'No', 'No', 'No'],
@@ -814,6 +881,8 @@ export function How({ go }) {
     <>
       <PageHead kicker="How it works" title="Priced on answers nobody can read."
         lede="Normal insurance takes your data and keeps it. Dune encrypts five banded answers in your browser and prices the ciphertext with Zama FHE." />
+      <div className="app-shell">
+        <AppNav route={route} go={go} />
       <ol className="steps-list">
         {[
           ['Answer privately', 'Five banded questions — age, income steadiness, work risk, health flag, past claims — encrypted in your browser before anything leaves it. A mock attestor signs that the encrypted answers are well-formed; production needs a real verifier.', 'keychain.png'],
@@ -859,6 +928,7 @@ export function How({ go }) {
           <a className="btn btn-second" href={`https://sourcify.dev/#/lookup/${POOL}`} target="_blank" rel="noreferrer">Read the verified contract</a>
         </div>
       </section>
+      </div>
     </>
   )
 }
