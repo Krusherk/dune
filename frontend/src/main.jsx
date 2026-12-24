@@ -13,137 +13,200 @@ function routeFromHash() {
   return ROUTES.includes(r) ? r : 'home'
 }
 
+const Chev = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+)
+
 function Home({ pool, err, loading, reload, go, getStarted }) {
+  const [word, setWord] = useState(0)
+  const [out, setOut] = useState(false)
+  const [paused, setPaused] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const [section, setSection] = useState('Cover')
+  const words = ['your answers', 'your income', 'your price']
   const scrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const solvent = err ? 'Unavailable' : !pool ? 'Reading…' : pool.known ? (pool.solvent ? 'Yes' : 'No') : 'Not checked'
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setOut(true)
+      setTimeout(() => { setWord(w => (w + 1) % words.length); setOut(false) }, 500)
+    }, 2800)
+    return () => clearInterval(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('in') }), { threshold: .12 })
+    document.querySelectorAll('.mh .reveal').forEach(el => io.observe(el))
+    const onScroll = () => {
+      const y = window.scrollY
+      setSection(y < 700 ? 'Cover' : y < 2200 ? 'Use cases' : y < 3400 ? 'Technology' : 'FAQ')
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => { io.disconnect(); window.removeEventListener('scroll', onScroll) }
+  }, [])
+
+  const navItems = [['cover', 'Cover'], ['pool', 'Pool'], ['claim', 'Claims'], ['how', 'Resources']]
   return (
-    <div className="hp">
-      <div className="hp-wrap">
-        <nav className="hp-nav" aria-label="Homepage">
-          <button className="hp-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Dune home">
-            <span className="hp-logo-mark" aria-hidden="true">◐</span>dune
+    <div className="mh">
+      <header className="mh-header">
+        <div className="mh-hwrap">
+          <button className="mh-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Dune home">
+            <span className="mh-mark" aria-hidden="true" />DUNE
           </button>
-          <button className="hp-pill hp-pill-black" onClick={getStarted}>Get started</button>
-        </nav>
-
-        <section className="hp-hero">
-          <img className="hp-asset hp-a1" src="/assets/umbrella.png" alt="" aria-hidden="true" />
-          <img className="hp-asset hp-a2" src="/assets/keychain.png" alt="" aria-hidden="true" />
-          <div className="hp-eyebrow"><span aria-hidden="true">◐</span> Dune Cover Pool</div>
-          <h1>Cover, without <span className="hp-hl">telling.</span></h1>
-          <p className="hp-sub">Income-interruption cover for people who work for themselves. Your answers are encrypted. Only you see your price.</p>
-          <div className="hp-cta">
-            <button className="hp-pill hp-pill-black" onClick={getStarted}>Get started</button>
-            <button className="hp-pill hp-pill-white" onClick={() => scrollTo('hp-how')}>Learn more</button>
-          </div>
-          <div className="hp-mock">
-            <div className="hp-mock-head"><b>Your cover</b><span>BNB Testnet · {err ? 'Unavailable' : pool ? 'Live' : 'Reading'}</span></div>
-            <div className="hp-mockgrid">
-              <div className="hp-panel hp-panel-outline">
-                <div className="hp-plabel">Cover amount</div>
-                <div className="hp-pbig">••••</div>
-                <div className="hp-pnote">Encrypted — only you can read it</div>
-                <div className="hp-reveal-row">•••• cUSD
-                  <button className="hp-reveal" onClick={() => go('policy')}>Reveal</button>
-                </div>
-              </div>
-              <div className="hp-panel">
-                <div className="hp-plabel">Dune Cover Pool</div>
-                <div className="hp-pool-line">Pool solvent: {solvent}</div>
-                {err ? (
-                  <div className="hp-pnote">Pool data temporarily unavailable.{' '}
-                    <button className="hp-retry" onClick={reload} disabled={loading}>{loading ? 'Retrying…' : 'Try again'}</button>
-                  </div>
-                ) : (
-                  <div className="hp-pool-rows">
-                    <span>Premium range <b>2–8%</b></span>
-                    <span>Cover period <b>30 days</b></span>
-                    <span>Policies <b>{pool ? pool.policies : '—'}</b> · Quotes <b>{pool ? pool.quotes : '—'}</b></span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="hp-stats">
-          <h2>Priced on answers<br />nobody can read.</h2>
-          <div className="hp-statgrid">
-            <div className="hp-stat"><b>2–8%</b><span>Premium of cover</span></div>
-            <div className="hp-stat"><b>30</b><span>Days of cover</span></div>
-            <div className="hp-stat"><b>3</b><span>Signatures to buy</span></div>
-            <div className="hp-stat"><b>Yes/No</b><span>Pool solvency, public</span></div>
-          </div>
-        </section>
-
-        <section className="hp-sec" id="hp-how">
-          <div className="hp-eyebrow"><span aria-hidden="true">◐</span> How it works</div>
-          <h2>Three steps.<br />No private answers shared.</h2>
-          <div className="hp-cards">
-            <article className="hp-card"><div className="hp-num">1</div><h3>Answer five questions</h3>
-              <p>Bands, not exact values. Encrypted in your browser before anything is sent.</p>
-              <img src="/assets/envelope.png" alt="" aria-hidden="true" /></article>
-            <article className="hp-card"><div className="hp-num">2</div><h3>Only you see your price</h3>
-              <p>The contract prices the encrypted answers. You decrypt your premium. Nobody else can.</p>
-              <img src="/assets/card.png" alt="" aria-hidden="true" /></article>
-            <article className="hp-card"><div className="hp-num">3</div><h3>Pay once. You’re covered.</h3>
-              <p>One payment in confidential token. If you cannot work, an approved claim pays your full cover.</p>
-              <img src="/assets/umbrella.png" alt="" aria-hidden="true" /></article>
-          </div>
-        </section>
-
-        <section className="hp-dark">
-          <img className="hp-asset hp-coins" src="/assets/coins.png" alt="" aria-hidden="true" />
-          <div className="hp-eyebrow hp-eyebrow-dark"><span aria-hidden="true">◐</span> The pool</div>
-          <h2>Can the pool pay?<br />Check it yourself.</h2>
-          <p className="hp-sub hp-sub-dark">Reserves and liabilities stay encrypted. The contract publishes one answer: solvent, yes or no.</p>
-          <div className="hp-cta">
-            <button className="hp-pill hp-pill-white" onClick={() => go('pool')}>Check the pool</button>
-            <button className="hp-pill hp-pill-dark" onClick={() => go('how')}>Learn more</button>
-          </div>
-        </section>
-
-        <section className="hp-faq" id="hp-faq">
-          <h2>Questions</h2>
-          <details open><summary>What stays private?</summary>
-            <p>Your answers, risk score, premium, cover amount and payout. Addresses and timing are public, as on any public chain.</p></details>
-          <details><summary>Who is this for?</summary>
-            <p>People who work for themselves — freelance, contract, or app work — and lose income when they cannot work.</p></details>
-          <details><summary>Is this real money?</summary>
-            <p>No. Dune runs on BNB Smart Chain testnet with test dollars. It is a mutual cover pool demo, not a licensed insurer.</p></details>
-          <details><summary>How are claims decided?</summary>
-            <p>A jury checks that you could not work. It never sees your answers or amounts. Two of three must approve.</p></details>
-        </section>
-
-        <footer className="hp-footer">
-          <div>
-            <button className="hp-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Dune home">
-              <span className="hp-logo-mark" aria-hidden="true">◐</span>dune
+          <nav className="mh-nav" aria-label="Homepage">
+            {navItems.map(([r, label]) => (
+              <button key={r} onClick={() => go(r)}>{label} <Chev /></button>
+            ))}
+          </nav>
+          <div className="mh-hright">
+            <button className="mh-iconbtn" aria-label="Search — jump to questions" onClick={() => scrollTo('mh-faq')}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
             </button>
-            <p>Cover, without telling. Built on BNB Chain with Zama FHE.</p>
+            <span className="mh-en" aria-hidden="true">EN</span>
+            <button className="mh-pill white" onClick={() => go('app')}>Explore app</button>
+            <button className="mh-pill dark" onClick={getStarted}>Get started</button>
+            <button className="mh-burger" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(m => !m)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            </button>
           </div>
-          <div><h4>Product</h4>
+        </div>
+        {menu && (
+          <div className="mh-menu" role="menu" aria-label="Menu">
+            {[...navItems, ['app', 'Explore app'], ['policy', 'My policy']].map(([r, label]) => (
+              <button key={r} role="menuitem" onClick={() => { setMenu(false); go(r) }}>{label}</button>
+            ))}
+            <button role="menuitem" onClick={() => { setMenu(false); getStarted() }}>Get started</button>
+          </div>
+        )}
+      </header>
+
+      <main className="mh-frame">
+        <div className="mh-hero">
+          <div className="mh-eyebrow"><span className="br">{'{'}</span> Confidential income cover <span className="br">{'}'}</span></div>
+          <h1>Cover, without telling<br />anyone <span className={`rot ${out ? 'out' : ''}`}>{words[word]}</span></h1>
+          <p className="mh-sub">Dune is confidential income cover for people who work for themselves, priced on encrypted answers.</p>
+          <div className="mh-cta">
+            <button className="mh-btn" onClick={getStarted}>Get cover</button>
+            <button className="mh-btn white" onClick={() => scrollTo('mh-how')}>How it works</button>
+          </div>
+        </div>
+
+        <div className="mh-stats">
+          {[['Premium', '2–8%'], ['Cover period', '30 days'], ['Signatures', '3'], ['Answers revealed', '0']].map(([label, value]) => (
+            <div className="mh-stat" key={label}><label>{label}</label><b>{value}</b><span className="arr" aria-hidden="true">↗</span></div>
+          ))}
+        </div>
+
+        <div className="mh-marquee">
+          <span className="lbl">Built with</span>
+          <div className={`mh-track ${paused ? 'paused' : ''}`} aria-hidden="true">
+            {['Zama FHE', 'BNB Chain', 'Privy', 'ERC-7984', 'Confidential tokens', 'CoverPool',
+              'Zama FHE', 'BNB Chain', 'Privy', 'ERC-7984', 'Confidential tokens', 'CoverPool'].map((t, i) => <span key={i}>{t}</span>)}
+          </div>
+          <button className="mh-pause" aria-label={paused ? 'Play marquee' : 'Pause marquee'} aria-pressed={paused}
+            onClick={() => setPaused(p => !p)}>{paused ? '▶' : '❚❚'}</button>
+        </div>
+
+        <section className="mh-section reveal" id="mh-how">
+          <div className="mh-eyebrow"><span className="br">{'{'}</span> Use cases <span className="br">{'}'}</span></div>
+          <div className="mh-shead">
+            <h2>Work stops. Cover pays.</h2>
+            <p className="mh-lead">Freelance, contract or app work — if your income depends on you showing up, Dune covers the month you can’t, without asking you to explain yourself.</p>
+          </div>
+          <div className="mh-cards">
+            {[
+              ['Encrypted answers', '5', 'Answer in private', 'Five banded answers, encrypted on your device. The contract prices the ciphertext, never the answers.'],
+              ['Encrypted premium', '••••', 'Only you see the price', 'Your premium is encrypted too. One free signature decrypts it for you, and nobody else.'],
+              ['Full cover payout', '100%', 'Claim without exposing', 'A jury checks the trigger happened. They never see your answers or your amounts.'],
+            ].map(([label, num, title, text]) => (
+              <article className="mh-card" key={title}>
+                <div className="mh-cardtop"><span className="mh-cardlabel">{label}</span><span className="mh-cardnum">{num}</span></div>
+                <div className="mh-cardbody"><h3>{title}</h3><p>{text}</p></div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="mh-counter reveal" aria-label="Live pool numbers">
+          <div className="mh-num">{err ? '—' : pool ? pool.policies : '…'}</div>
+          <p>{err
+            ? <>Pool data temporarily unavailable. <button className="mh-retry" onClick={reload} disabled={loading}>{loading ? 'Retrying…' : 'Try again'}</button></>
+            : <>Policies created on-chain · {pool ? pool.quotes : '…'} quotes priced · {pool ? pool.claims : '…'} claims filed · Pool solvent: {solvent}. Answers revealed to price a policy: 0 — that number does not move.</>}</p>
+          <button className="mh-textlink" onClick={() => go('pool')}>Check the pool →</button>
+        </section>
+
+        <section className="mh-section reveal">
+          <div className="mh-eyebrow"><span className="br">{'{'}</span> Technology <span className="br">{'}'}</span></div>
+          <div className="mh-shead">
+            <h2>Private by construction.</h2>
+            <p className="mh-lead">Risk is scored under encryption, payments move as confidential tokens, and solvency is one public boolean.</p>
+          </div>
+          <div className="mh-tech">
+            {[
+              ['Encryption', 'FHE', 'Answers are scored with Zama fully homomorphic encryption.'],
+              ['Payments', 'cUSD', 'Premiums and payouts move as confidential ERC-7984 tokens.'],
+              ['Solvency', 'Yes / No', 'Anyone can check the pool can pay. Nothing more is public.'],
+              ['Checkout', '3 signs', 'Quote, decrypt your price, one buy transaction.'],
+            ].map(([label, value, text]) => (
+              <div className="mh-t" key={label}><label>{label}</label><b>{value}</b><p>{text}</p></div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mh-section mh-faq reveal" id="mh-faq">
+          <div>
+            <div className="mh-eyebrow"><span className="br">{'{'}</span> FAQ <span className="br">{'}'}</span></div>
+            <h2>Dune, in brief.</h2>
+          </div>
+          <div>
+            <details open><summary>Who can see my answers?</summary><p>Nobody. They are encrypted on your device and scored under encryption.</p></details>
+            <details><summary>Who can see what I paid?</summary><p>Only your wallet can decrypt your premium.</p></details>
+            <details><summary>How does a claim work?</summary><p>The jury verifies work stopped. Approved claims pay the full cover.</p></details>
+            <details><summary>Is this real money?</summary><p>No. Dune runs on BNB testnet with test dollars. It is a mutual cover pool demo, not a licensed insurer.</p></details>
+          </div>
+        </section>
+
+        <section className="mh-final reveal">
+          <div className="mh-eyebrow"><span className="br">{'{'}</span> Get started <span className="br">{'}'}</span></div>
+          <h2>Cover that never asks you to explain yourself.</h2>
+          <div className="mh-cta">
+            <button className="mh-btn" onClick={getStarted}>Get started</button>
+            <button className="mh-btn white" onClick={() => go('how')}>How it works ↗</button>
+          </div>
+        </section>
+
+        <footer className="mh-footer">
+          <div>
+            <button className="mh-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Dune home">
+              <span className="mh-mark" aria-hidden="true" />DUNE
+            </button>
+            <p className="mh-note">Confidential income cover. Testnet only — no real money.</p>
+          </div>
+          <div><h4>Cover</h4>
             <button onClick={() => go('cover')}>Get cover</button>
             <button onClick={() => go('policy')}>My policy</button>
-            <button onClick={() => go('pool')}>Pool</button>
-            <button onClick={() => go('claim')}>Claim</button>
-          </div>
-          <div><h4>Learn</h4>
-            <button onClick={() => go('how')}>How it works</button>
-            <button onClick={() => scrollTo('hp-faq')}>FAQ</button>
-            <a href="https://github.com/Krusherk/dune#readme" target="_blank" rel="noreferrer">README</a>
-          </div>
+            <button onClick={() => go('claim')}>Claim</button></div>
+          <div><h4>Pool</h4>
+            <button onClick={() => go('pool')}>Solvency</button>
+            <button onClick={() => scrollTo('mh-how')}>Technology</button></div>
           <div><h4>Build</h4>
             <a href="https://github.com/Krusherk/dune" target="_blank" rel="noreferrer">GitHub</a>
             <a href="https://testnet.bscscan.com/address/0x505c12C3140202C8B9362a22C7D19eDF604aa05c" target="_blank" rel="noreferrer">Contract</a>
-            <a href="https://sourcify.dev/#/lookup/0x505c12C3140202C8B9362a22C7D19eDF604aa05c" target="_blank" rel="noreferrer">Sourcify</a>
-          </div>
+            <a href="https://github.com/Krusherk/dune#readme" target="_blank" rel="noreferrer">Docs</a></div>
+          <div><h4>Resources</h4>
+            <button onClick={() => go('how')}>How it works</button>
+            <button onClick={() => scrollTo('mh-faq')}>FAQ</button></div>
         </footer>
-      </div>
+        <div className="mh-legal"><span>© 2026 Dune</span><span>BNB Testnet · Zama FHE · ERC-7984</span></div>
+      </main>
+
+      <button className="mh-floatpill" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top">
+        <span className="ring" aria-hidden="true" /><span>{section}</span><span aria-hidden="true">↑</span>
+      </button>
     </div>
   )
 }
-
 
 function App() {
   const { pool, err, loading, reload } = usePool()
