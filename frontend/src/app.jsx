@@ -125,53 +125,6 @@ export function Status({ msg, tone }) {
 
 
 
-const COLLAGE = {
-  app: [
-    ['card.png','float-a', {left:'-4%',bottom:'1%',width:'205px','--r':'-5deg'}],
-    ['keychain.png','float-swing', {right:'1%',top:'96px',width:'168px','--r':'5deg'}],
-    ['butterfly.png','float-flutter hide-mobile', {right:'16%',top:'300px',width:'110px','--r':'6deg'}],
-    ['star.png','float-b hide-mobile', {right:'-2%',bottom:'1%',width:'150px','--r':'-6deg'}],
-  ],
-  cover: [
-    ['sticker.png','float-b hide-mobile', {right:'3%',bottom:'2%',width:'130px','--r':'-8deg'}],
-    ['umbrella.png','float-a', {right:'-1%',top:'110px',width:'190px','--r':'4deg'}],
-    ['keychain.png','float-swing hide-mobile', {left:'2%',bottom:'6%',width:'150px','--r':'6deg'}],
-    ['butterfly.png','float-flutter hide-mobile', {right:'8%',bottom:'14%',width:'105px','--r':'-5deg'}],
-  ],
-  policy: [
-    ['card.png','float-a', {right:'-2%',top:'104px',width:'260px','--r':'5deg'}],
-    ['star.png','float-b hide-mobile', {left:'-2%',bottom:'2%',width:'150px','--r':'-7deg'}],
-    ['ticket.png','float-a hide-mobile', {left:'-2%',bottom:'5%',width:'240px','--r':'-4deg'}],
-  ],
-  pool: [
-    ['oasis.png','float-a', {right:'-1%',top:'100px',width:'270px','--r':'2deg'}],
-    ['coins.png','float-b hide-mobile', {left:'-3%',bottom:'2%',width:'145px','--r':'-4deg'}],
-    ['orbit-coin.png','float-a hide-mobile', {left:'3%',bottom:'5%',width:'150px','--r':'0deg'}],
-    ['butterfly.png','float-flutter hide-mobile', {right:'18%',bottom:'16%',width:'100px','--r':'7deg'}],
-  ],
-  claim: [
-    ['ticket.png','float-a', {right:'-3%',top:'112px',width:'245px','--r':'5deg'}],
-    ['star.png','float-swing hide-mobile', {left:'-2%',bottom:'2%',width:'150px','--r':'-6deg'}],
-    ['coins.png','float-b hide-mobile', {right:'2%',bottom:'5%',width:'170px','--r':'4deg'}],
-  ],
-  how: [
-    ['keychain.png','float-swing', {right:'1%',top:'100px',width:'160px','--r':'6deg'}],
-    ['sticker.png','float-b hide-mobile', {right:'2%',bottom:'2%',width:'130px','--r':'-8deg'}],
-    ['butterfly.png','float-flutter hide-mobile', {left:'4%',bottom:'8%',width:'105px','--r':'5deg'}],
-  ],
-}
-export function Collage({ route }) {
-  const items = COLLAGE[route]
-  if (!items) return null
-  return (
-    <div className="collage" aria-hidden="true">
-      {items.map(([src, cls, style]) => (
-        <img key={src + cls} src={`/assets/${src}`} alt="" className={cls} style={style} />
-      ))}
-    </div>
-  )
-}
-
 const NAV = [
   ['app', 'Home'], ['cover', 'Get cover'], ['policy', 'My policy'],
   ['pool', 'Pool'], ['claim', 'Claim'], ['how', 'How it works'],
@@ -181,60 +134,63 @@ const BOTTOM = [['app', 'Home'], ['cover', 'Get cover'], ['policy', 'Policy'], [
 export function Shell({ route, go, account, connect, walletMsg, connectButton, children, bare }) {
   const [menu, setMenu] = useState(false)
   const nav = r => { setMenu(false); go(r) }
+  if (bare) return (
+    <div className={`frame route-${route}`}>
+      {connectButton}
+      {walletMsg && <div className="wallet-toast" role="status">{walletMsg}</div>}
+      <main className="shell-bare">{children}</main>
+    </div>
+  )
   return (
     <div className={`frame route-${route}`}>
-      <Collage route={route} />
-      {bare ? connectButton : <>
       <header className="appbar">
         <button className="wordmark" onClick={() => nav('home')} aria-label="Dune home">
-          <span className="logo-mark" aria-hidden="true" />dune
+          <span className="logo-mark" aria-hidden="true" /><span className="word">DUNE</span>
         </button>
+        <nav className="appnav" aria-label="Primary">
+          {NAV.map(([r, label]) => (
+            <button key={r} className={route === r ? 'on' : ''} aria-current={route === r ? 'page' : undefined}
+              onClick={() => nav(r)}>{label === 'Home' ? 'Dashboard' : label}{['cover','policy','claim'].includes(r) && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>}</button>
+          ))}
+        </nav>
         <div className="appbar-actions">
           <span className="net-pill"><span className="net-dot" aria-hidden="true" />BNB Testnet</span>
           {connectButton || <button className="connect" onClick={connect}>{account ? short(account) : 'Connect wallet'}</button>}
+          <button className="burger" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(m => !m)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
         </div>
       </header>
-      </>}
       {walletMsg && <div className="wallet-toast" role="status">{walletMsg}</div>}
-      <main className={bare ? 'shell-bare' : 'shell-main'}>{children}</main>
-      {!bare && menu && (
-        <div className="menu-sheet" role="menu" aria-label="More">
-          {[['claim', 'Claim'], ['how', 'How it works'], ['home', 'About Dune']].map(([r, label]) => (
-            <button key={r} role="menuitem" className={route === r ? 'on' : ''} onClick={() => nav(r)}>{label}</button>
+      <main className="shell-main">{children}</main>
+      {menu && (
+        <div className="menu-sheet" role="menu" aria-label="Menu">
+          {[...NAV, ['home', 'About Dune']].map(([r, label]) => (
+            <button key={r} role="menuitem" className={route === r ? 'on' : ''} onClick={() => nav(r)}>{label === 'Home' ? 'Dashboard' : label}</button>
           ))}
           <button role="menuitem" onClick={() => setMenu(false)}>Close</button>
         </div>
       )}
-      {!bare && <nav className="bottomnav" aria-label="Primary mobile">
+      <nav className="bottomnav" aria-label="Primary mobile">
         {BOTTOM.map(([r, label]) => (
           <button key={r} className={route === r ? 'on' : ''} aria-current={route === r ? 'page' : undefined}
             onClick={() => nav(r)}>{label}</button>
         ))}
         <button className={menu || route === 'claim' || route === 'how' ? 'on' : ''} aria-expanded={menu}
           onClick={() => setMenu(m => !m)}>More</button>
-      </nav>}
+      </nav>
+      <footer className="app-footer"><span>© 2026 Dune · Testnet only</span><span>BNB Testnet · Zama FHE · ERC-7984</span></footer>
     </div>
   )
 }
 
-export function AppNav({ route, go }) {
-  return (
-    <nav className="appnav" aria-label="Primary">
-      {NAV.map(([r, label]) => (
-        <button key={r} className={route === r ? 'on' : ''} aria-current={route === r ? 'page' : undefined}
-          onClick={() => go(r)}>{label === 'Home' ? 'Dashboard' : label}</button>
-      ))}
-    </nav>
-  )
-}
+export function AppNav() { return null }
 
 export function PageHead({ kicker, title, lede }) {
-  const words = title.split(' ')
-  const last = words.pop()
   return (
     <div className="pagehead">
-      <div className="kicker">{kicker}</div>
-      <h1>{words.join(' ')} <span className="hl">{last}</span></h1>
+      <div className="kicker"><span className="br">{'{'}</span> {kicker} <span className="br">{'}'}</span></div>
+      <h1>{title}</h1>
       <p>{lede}</p>
     </div>
   )
@@ -282,96 +238,88 @@ export function PoolStatus({ pool, err, loading, reload, go, compact }) {
 }
 
 export function Dashboard({ pool, err, loading, reload, go, account, connect, route }) {
-  const solvent = pool ? (pool.known ? (pool.solvent ? 'Yes' : 'No') : 'Not checked') : '—'
+  const solvent = err ? 'Unavailable' : pool ? (pool.known ? (pool.solvent ? 'Yes' : 'No') : 'Not checked') : 'Reading…'
+  const cards = [
+    ['+', 'Get cover', 'Five encrypted answers, one price', 'Quote', 'cover'],
+    ['◉', 'Reveal premium', 'One free signature, only you', 'Decrypt', 'policy'],
+    ['✓', 'Check solvency', 'One public boolean, nothing more', 'Pool', 'pool'],
+  ]
   return (
     <>
-      <PageHead kicker="Dune app · BNB testnet" title={account ? 'Welcome back.' : 'Cover, without telling.'}
-        lede="Income-interruption cover for people who work for themselves — freelance, contract, or app work — priced on encrypted answers. Explore everything without a wallet — you only need one to get a quote, buy, claim, or decrypt your own amounts." />
-      <div className="app-shell">
-        <AppNav route={route} go={go} />
-        <div className="dash-grid">
-          <section className="col" aria-label="Your cover">
-            <h2 className="col-head">Your cover</h2>
-            <p className="col-lede">Priced on encrypted answers. Your amounts stay hidden until you reveal them.</p>
-            <div className="panel outline">
-              <div className="panel-row">
-                <div>
-                  <div className="plabel">Cover amount</div>
-                  <div className="pbig">••••</div>
-                  <div className="psub">Encrypted · only you can read it</div>
-                </div>
-                <div className="token-pill"><span className="coin" aria-hidden="true">$</span>cUSD<span className="chev" aria-hidden="true">⌄</span></div>
-              </div>
-              <div className="reveal-row"><span className="masked">•••• cUSD</span>
-                <button className="btn-reveal" onClick={() => go('policy')}>Reveal</button></div>
-            </div>
-            <div className="fee-row"><span>Wallet</span><b className={account ? 'yes' : ''}>{account ? short(account) : 'Not connected'}</b></div>
-            <div className="fee-row"><span>Cover period</span><span>30 days</span></div>
-            <div className="fee-row"><span>Premium</span><span>•••• cUSD</span></div>
-            <Btn onClick={() => go('cover')} className="wide">Get cover</Btn>
-            <Btn kind="second" onClick={() => go('claim')} className="wide">File a claim</Btn>
-            {!account && <button className="text-link" onClick={connect}>Connect wallet now</button>}
-          </section>
-          <section className="col" aria-label="Pool">
-            <div className="poolhead">
-              <div className="poolicon" aria-hidden="true">$</div>
-              <div>
-                <h2>Dune Cover Pool</h2>
-                <div className="poolmeta"><span className="zbadge" aria-hidden="true">Z</span> via Zama FHE · BNB Chain testnet · cUSD
-                  <span className={`live-dot ${err ? 'down' : pool ? 'live' : ''}`}>{err ? 'Unavailable' : pool ? 'Live' : 'Reading'}</span></div>
-              </div>
-            </div>
-            {err ? (
-              <div className="state-box error" role="alert">
-                <strong>Pool data temporarily unavailable</strong><p>{err}</p>
-                <Btn kind="second" onClick={reload} busy={loading}>{loading ? 'Retrying…' : 'Try again'}</Btn>
-              </div>
-            ) : !pool ? (
-              <div className="state-box" role="status"><span className="spinner dark" aria-hidden="true" /> Reading the CoverPool contract…</div>
-            ) : (
-              <>
-                <div className="stats-panel">
-                  <div className="stat"><div className="plabel">Pool solvent</div>
-                    <div className={`stat-v ${solvent === 'Yes' ? 'yes' : ''}`}>{solvent}</div>
-                    <div className="stat-s">Reserves cover claims</div></div>
-                  <div className="stat"><div className="plabel">Premium range</div>
-                    <div className="stat-v">2–8%</div><div className="stat-s">Of cover, by risk tier</div></div>
-                  <div className="stat"><div className="plabel">Cover period</div>
-                    <div className="stat-v">30 days</div><div className="stat-s">10 – 5,000 cUSD</div></div>
-                </div>
-                <div className="stats-panel">
-                  <div className="stat"><div className="plabel">Policies created</div>
-                    <div className="stat-v">{pool.policies}</div><div className="stat-s">On-chain, live</div></div>
-                  <div className="stat"><div className="plabel">Quotes priced</div>
-                    <div className="stat-v">{pool.quotes}</div><div className="stat-s">On ciphertext</div></div>
-                  <div className="stat"><div className="plabel">Claims filed</div>
-                    <div className="stat-v">{pool.claims}</div><div className="stat-s">Jury decides trigger</div></div>
-                </div>
-                <div className="fee-row"><span>Last solvency proof</span>
-                  <span>{pool.at ? new Date(pool.at * 1000).toLocaleString() : '—'}</span></div>
-                <button className="text-link" onClick={() => go('pool')}>How solvency works →</button>
-              </>
-            )}
-            <div className="how-block">
-              <h3>How it works, in plain words</h3>
-              <div className="steps">
-                {[
-                  ['Answer five questions', 'Bands, not exact values. Encrypted in your browser before anything is sent.'],
-                  ['The contract prices the ciphertext', 'Your score and premium are worked out without decrypting your answers.'],
-                  ['Only you read your price', 'Reveal your premium with a free signature. Nobody else can see it.'],
-                  ['Pay once, policy active', 'One payment transaction. Paid-in-full is checked on ciphertext.'],
-                  ['Claim if income stops', 'A jury checks the trigger, never your amounts. Approved claims pay full cover.'],
-                ].map(([t, d], i) => (
-                  <div className="step" key={t}><div className="step-num2" aria-hidden="true">{i + 1}</div>
-                    <div><b>{t}</b><p>{d}</p></div></div>
-                ))}
-              </div>
-              <p className="psub">Your wallet address is at the top right: tap it to copy it. Disconnect is in the small ▾ menu next to it.</p>
-            </div>
-          </section>
+      <div className="app-hero">
+        <span className="app-chip">New on Dune</span>
+        <h1>Confidential Cover</h1>
+        <p>Income cover is now onchain without the disclosure. Answer five encrypted questions and discover your price — only you can read it.</p>
+        <div className="app-herofoot">
+          <button className="cta" onClick={() => go('cover')}>Get cover <span className="cta-arrow" aria-hidden="true">→</span></button>
+          <div className="app-meta"><label>Premium</label><b>2–8%</b></div>
+          <div className="app-meta"><label>Period</label><b>30 days</b></div>
+          <div className="app-meta"><label>Pool solvent</label><b>{solvent}</b></div>
         </div>
-        <p className="shell-foot">Mutual cover pool on testnet — not a licensed insurer. Answer checking uses a mock attestor in this demo; the encryption and pricing are real. Amounts, answers and scores stay encrypted; addresses and timing are public.</p>
       </div>
+
+      <section className="app-section" aria-label="Featured actions">
+        <div className="app-shead">
+          <div><h2>Featured Actions</h2><p className="app-sub">The three things you can do with your cover.</p></div>
+          <div className="app-view">
+            <small>{pool ? `Live · read ${new Date(pool.readAt).toLocaleTimeString()}` : err ? 'Pool unavailable' : 'Reading contract'}</small>
+            <button onClick={() => go('how')}>View all →</button>
+          </div>
+        </div>
+        <div className="feat">
+          {cards.map(([icon, title, desc, tag, r]) => (
+            <button key={title} className="feat-card" onClick={() => go(r)}>
+              <span className="rank">NEW</span>
+              <span className="corner" aria-hidden="true"><i /><i /><i /><i /></span>
+              <span className="cardfoot"><span className="avatar" aria-hidden="true">{icon}</span>
+                <span><b>{title}</b><span className="desc">{desc}</span><span className="tag">{tag}</span></span></span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="app-section" aria-label="Pool activity">
+        <div className="monohead">Pool activity</div>
+        {err ? (
+          <div className="state-box error" role="alert">
+            <strong>Pool data temporarily unavailable</strong><p>{err}</p>
+            <Btn kind="second" onClick={reload} busy={loading}>{loading ? 'Retrying…' : 'Try again'}</Btn>
+          </div>
+        ) : !pool ? (
+          <div className="state-box" role="status"><span className="spinner dark" aria-hidden="true" /> Reading the CoverPool contract…</div>
+        ) : (
+          <div className="app-table" role="table" aria-label="Live pool numbers">
+            <div className="app-row app-row-head" role="row"><span>Item</span><span>Count</span><span>Detail</span><span>Status</span></div>
+            <div className="app-row" role="row"><b>Policies created</b><span>{pool.policies}</span><span>Cover encrypted</span><span><span className="badge">Live</span></span></div>
+            <div className="app-row" role="row"><b>Quotes priced</b><span>{pool.quotes}</span><span>On ciphertext</span><span><span className="badge">Live</span></span></div>
+            <div className="app-row" role="row"><b>Claims filed</b><span>{pool.claims}</span><span>Jury decides trigger</span><span>{pool.claims ? 'Filed' : 'None'}</span></div>
+            <div className="app-row" role="row"><b>Pool solvency</b><span>{solvent}</span><span>Public boolean</span><span>{pool.known ? <span className="badge">{pool.solvent ? 'Solvent' : 'Not solvent'}</span> : 'Not checked'}</span></div>
+          </div>
+        )}
+        <div className="btnrow">
+          <Btn kind="second" onClick={() => go('claim')}>File a claim</Btn>
+          {!account && <Btn kind="second" onClick={connect}>Connect wallet</Btn>}
+          <button className="text-link" onClick={() => go('pool')}>How solvency works →</button>
+        </div>
+      </section>
+
+      <section className="app-section" aria-label="How it works">
+        <div className="monohead">How it works, in plain words</div>
+        <div className="app-table">
+          {[
+            ['Answer five questions', 'Bands, not exact values. Encrypted in your browser before anything is sent.'],
+            ['The contract prices the ciphertext', 'Your score and premium are worked out without decrypting your answers.'],
+            ['Only you read your price', 'Reveal your premium with a free signature. Nobody else can see it.'],
+            ['Pay once, policy active', 'One payment transaction. Paid-in-full is checked on ciphertext.'],
+            ['Claim if income stops', 'A jury checks the trigger, never your amounts. Approved claims pay full cover.'],
+          ].map(([t, d], i) => (
+            <div className="app-row how-row" key={t}><b>{String(i + 1).padStart(2, '0')} · {t}</b><span>{d}</span></div>
+          ))}
+        </div>
+        <p className="psub">Your wallet address is at the top right: tap it to copy it. Disconnect is in the small ▾ menu next to it.
+          Mutual cover pool on testnet — not a licensed insurer. Answer checking uses a mock attestor in this demo;
+          the encryption and pricing are real. Amounts, answers and scores stay encrypted; addresses and timing are public.</p>
+      </section>
     </>
   )
 }
@@ -890,11 +838,10 @@ export function How({ go, route }) {
           ['Pay confidentially', 'The premium moves in confidential cUSD into one mutual pool. Paying short voids the policy and auto-refunds; the paid-in-full proof reveals one yes-or-no, never the amount.', 'coins.png'],
           ['The pool proves itself', 'Anyone can run the solvency check. Encrypted funds are compared with encrypted total cover, and one KMS-verified yes-or-no is recorded in public.', 'oasis.png'],
           ['Claim quietly', 'A 2-of-3 jury approves the trigger without seeing amounts. The payout is your encrypted cover; ineligible or duplicate claims pay exactly zero.', 'ticket.png'],
-        ].map(([title, text, asset], i) => (
+        ].map(([title, text], i) => (
           <li key={title} className="step-row">
             <span className="step-num" aria-hidden="true">{i + 1}</span>
             <div><h2>{title}</h2><p>{text}</p></div>
-            <img src={`/assets/${asset}`} alt="" aria-hidden="true" />
           </li>
         ))}
       </ol>
