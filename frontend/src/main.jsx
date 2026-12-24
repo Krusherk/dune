@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserProvider } from 'ethers'
 import './styles.css'
-import { Shell, Dashboard, GetCover, MyPolicy, Pool, Claim, How, PoolStatus, usePool, RPC, short } from './app.jsx'
+import { Shell, Dashboard, GetCover, MyPolicy, Pool, Claim, How, usePool, RPC, short } from './app.jsx'
 
 const HAS_PRIVY = Boolean(import.meta.env.VITE_PRIVY_APP_ID)
 const PrivyWallet = HAS_PRIVY ? lazy(() => import('./wallet.jsx')) : null
@@ -14,88 +14,136 @@ function routeFromHash() {
 }
 
 function Home({ pool, err, loading, reload, go, getStarted }) {
+  const scrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const solvent = err ? 'Unavailable' : !pool ? 'Reading…' : pool.known ? (pool.solvent ? 'Yes' : 'No') : 'Not checked'
   return (
-    <>
-      <section className="hero">
-        <div className="hero-collage" aria-hidden="true">
-          <img src="/assets/card.png" alt="" className="hc-card float-a" />
-          <img src="/assets/keychain.png" alt="" className="hc-keychain float-swing" />
-          <img src="/assets/sticker.png" alt="" className="hc-sticker float-b" />
-          <img src="/assets/butterfly.png" alt="" className="hc-butterfly float-flutter" />
-          <img src="/assets/star.png" alt="" className="hc-star float-b" />
-          <img src="/assets/ticket.png" alt="" className="hc-ticket float-a" />
-        </div>
-        <div className="word">dune</div>
-        <h1>Your insurer won’t do this</h1>
-        <div className="quote-line">Quote without telling</div>
-        <p className="sub">Get an insurance price without handing over your private answers.
-          Your age, income and health stay encrypted. Only you see your premium.</p>
-        <div className="hero-ctas">
-          <button className="btn btn-hero" onClick={getStarted}>Get started</button>
-          <button className="btn btn-hero-outline" onClick={() => go('pool')}>See the pool</button>
-        </div>
-        <p className="hero-how"><button className="text-link" onClick={() => go('how')}>How it works</button></p>
-        <p className="hero-note">
-          {err
-            ? <>Pool data temporarily unavailable. <button onClick={reload}>Try again</button></>
-            : pool
-              ? `Live pool: ${pool.known ? (pool.solvent ? 'solvent, proven on-chain' : 'not solvent') : 'solvency not checked yet'} · ${pool.policies} ${pool.policies === 1 ? 'policy' : 'policies'} · ${pool.quotes} ${pool.quotes === 1 ? 'quote' : 'quotes'} priced`
-              : 'Reading the live pool contract…'}
-        </p>
-      </section>
+    <div className="hp">
+      <div className="hp-wrap">
+        <nav className="hp-nav" aria-label="Homepage">
+          <button className="hp-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Dune home">
+            <span className="hp-logo-mark" aria-hidden="true">◐</span>dune
+          </button>
+          <button className="hp-pill hp-pill-black" onClick={getStarted}>Get started</button>
+        </nav>
 
-      <section className="home-sections">
-        <div className="home-inner">
+        <section className="hp-hero">
+          <img className="hp-asset hp-a1" src="/assets/umbrella.png" alt="" aria-hidden="true" />
+          <img className="hp-asset hp-a2" src="/assets/keychain.png" alt="" aria-hidden="true" />
+          <div className="hp-eyebrow"><span aria-hidden="true">◐</span> Dune Cover Pool</div>
+          <h1>Cover, without <span className="hp-hl">telling.</span></h1>
+          <p className="hp-sub">Income-interruption cover for people who work for themselves. Your answers are encrypted. Only you see your price.</p>
+          <div className="hp-cta">
+            <button className="hp-pill hp-pill-black" onClick={getStarted}>Get started</button>
+            <button className="hp-pill hp-pill-white" onClick={() => scrollTo('hp-how')}>Learn more</button>
+          </div>
+          <div className="hp-mock">
+            <div className="hp-mock-head"><b>Your cover</b><span>BNB Testnet · {err ? 'Unavailable' : pool ? 'Live' : 'Reading'}</span></div>
+            <div className="hp-mockgrid">
+              <div className="hp-panel hp-panel-outline">
+                <div className="hp-plabel">Cover amount</div>
+                <div className="hp-pbig">••••</div>
+                <div className="hp-pnote">Encrypted — only you can read it</div>
+                <div className="hp-reveal-row">•••• cUSD
+                  <button className="hp-reveal" onClick={() => go('policy')}>Reveal</button>
+                </div>
+              </div>
+              <div className="hp-panel">
+                <div className="hp-plabel">Dune Cover Pool</div>
+                <div className="hp-pool-line">Pool solvent: {solvent}</div>
+                {err ? (
+                  <div className="hp-pnote">Pool data temporarily unavailable.{' '}
+                    <button className="hp-retry" onClick={reload} disabled={loading}>{loading ? 'Retrying…' : 'Try again'}</button>
+                  </div>
+                ) : (
+                  <div className="hp-pool-rows">
+                    <span>Premium range <b>2–8%</b></span>
+                    <span>Cover period <b>30 days</b></span>
+                    <span>Policies <b>{pool ? pool.policies : '—'}</b> · Quotes <b>{pool ? pool.quotes : '—'}</b></span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="hp-stats">
+          <h2>Priced on answers<br />nobody can read.</h2>
+          <div className="hp-statgrid">
+            <div className="hp-stat"><b>2–8%</b><span>Premium of cover</span></div>
+            <div className="hp-stat"><b>30</b><span>Days of cover</span></div>
+            <div className="hp-stat"><b>3</b><span>Signatures to buy</span></div>
+            <div className="hp-stat"><b>Yes/No</b><span>Pool solvency, public</span></div>
+          </div>
+        </section>
+
+        <section className="hp-sec" id="hp-how">
+          <div className="hp-eyebrow"><span aria-hidden="true">◐</span> How it works</div>
+          <h2>Three steps.<br />No private answers shared.</h2>
+          <div className="hp-cards">
+            <article className="hp-card"><div className="hp-num">1</div><h3>Answer five questions</h3>
+              <p>Bands, not exact values. Encrypted in your browser before anything is sent.</p>
+              <img src="/assets/envelope.png" alt="" aria-hidden="true" /></article>
+            <article className="hp-card"><div className="hp-num">2</div><h3>Only you see your price</h3>
+              <p>The contract prices the encrypted answers. You decrypt your premium. Nobody else can.</p>
+              <img src="/assets/card.png" alt="" aria-hidden="true" /></article>
+            <article className="hp-card"><div className="hp-num">3</div><h3>Pay once. You’re covered.</h3>
+              <p>One payment in confidential token. If you cannot work, an approved claim pays your full cover.</p>
+              <img src="/assets/umbrella.png" alt="" aria-hidden="true" /></article>
+          </div>
+        </section>
+
+        <section className="hp-dark">
+          <img className="hp-asset hp-coins" src="/assets/coins.png" alt="" aria-hidden="true" />
+          <div className="hp-eyebrow hp-eyebrow-dark"><span aria-hidden="true">◐</span> The pool</div>
+          <h2>Can the pool pay?<br />Check it yourself.</h2>
+          <p className="hp-sub hp-sub-dark">Reserves and liabilities stay encrypted. The contract publishes one answer: solvent, yes or no.</p>
+          <div className="hp-cta">
+            <button className="hp-pill hp-pill-white" onClick={() => go('pool')}>Check the pool</button>
+            <button className="hp-pill hp-pill-dark" onClick={() => go('how')}>Learn more</button>
+          </div>
+        </section>
+
+        <section className="hp-faq" id="hp-faq">
+          <h2>Questions</h2>
+          <details open><summary>What stays private?</summary>
+            <p>Your answers, risk score, premium, cover amount and payout. Addresses and timing are public, as on any public chain.</p></details>
+          <details><summary>Who is this for?</summary>
+            <p>People who work for themselves — freelance, contract, or app work — and lose income when they cannot work.</p></details>
+          <details><summary>Is this real money?</summary>
+            <p>No. Dune runs on BNB Smart Chain testnet with test dollars. It is a mutual cover pool demo, not a licensed insurer.</p></details>
+          <details><summary>How are claims decided?</summary>
+            <p>A jury checks that you could not work. It never sees your answers or amounts. Two of three must approve.</p></details>
+        </section>
+
+        <footer className="hp-footer">
           <div>
-            <h2>Why privacy is the product, not a feature.</h2>
-            <p className="lede">A normal insurer prices you by collecting your data and keeping it.
-              If your answers were public, this product could not exist — so Dune prices the
-              ciphertext instead, using fully homomorphic encryption.</p>
-            <div className="trust-grid">
-              {[
-                ['Answers stay encrypted', 'Five banded answers are encrypted in your browser. The risk score is computed on ciphertext and nobody can decrypt it — not us, not you.', 'keychain.png'],
-                ['Only you see your price', 'Your premium decrypts only for your wallet. On-chain, anyone inspecting the transaction sees a handle, not an amount.', 'sticker.png'],
-                ['The pool proves itself', 'Solvency compares encrypted funds with encrypted cover and publishes one KMS-verified yes-or-no. Anyone can re-run it.', 'oasis.png'],
-              ].map(([t, p, asset]) => (
-                <article className="trust-card" key={t}><h3>{t}</h3><p>{p}</p><img src={`/assets/${asset}`} alt="" aria-hidden="true" /></article>
-              ))}
-            </div>
+            <button className="hp-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Dune home">
+              <span className="hp-logo-mark" aria-hidden="true">◐</span>dune
+            </button>
+            <p>Cover, without telling. Built on BNB Chain with Zama FHE.</p>
           </div>
-
-          <div className="split">
-            <div>
-              <h2>What is covered, plainly.</h2>
-              <ul className="check-list">
-                <li>Income interruption: you cannot work, a 2-of-3 jury approves the trigger, your encrypted cover pays out.</li>
-                <li>Cover from 10 to 5,000 cUSD for 30 days, priced at 2%–8% by risk tier.</li>
-                <li>Paying short voids the policy and auto-refunds — no partial-payment traps.</li>
-              </ul>
-              <ul className="check-list no">
-                <li>Not a licensed insurer. This is a mutual cover pool on BNB testnet; no real money.</li>
-                <li>Answer checking uses a mock attestor in this demo, and jury triggers are mocked. Both are stated wherever they matter.</li>
-                <li>Addresses, timing and policy existence are public. Amounts, answers and scores are not.</li>
-              </ul>
-            </div>
-            <PoolStatus pool={pool} err={err} loading={loading} reload={reload} go={go} />
+          <div><h4>Product</h4>
+            <button onClick={() => go('cover')}>Get cover</button>
+            <button onClick={() => go('policy')}>My policy</button>
+            <button onClick={() => go('pool')}>Pool</button>
+            <button onClick={() => go('claim')}>Claim</button>
           </div>
-
-          <div>
-            <h2>You only need a wallet when it matters.</h2>
-            <p className="lede">Browse, read how it works, check pool solvency and look up any policy
-              status without connecting. A wallet is required to get a quote, buy, claim, run a
-              solvency check, or decrypt your own amounts. Decrypting is a free signature, never a payment.</p>
-            <div className="btnrow">
-              <button className="btn btn-main" onClick={getStarted}>Get started</button>
-            </div>
+          <div><h4>Learn</h4>
+            <button onClick={() => go('how')}>How it works</button>
+            <button onClick={() => scrollTo('hp-faq')}>FAQ</button>
+            <a href="https://github.com/Krusherk/dune#readme" target="_blank" rel="noreferrer">README</a>
           </div>
-        </div>
-      </section>
-      <footer className="footer">
-        <span>dune — insurance that doesn’t ask you to tell. Mutual cover on testnet, not a licensed insurer.</span>
-      </footer>
-    </>
+          <div><h4>Build</h4>
+            <a href="https://github.com/Krusherk/dune" target="_blank" rel="noreferrer">GitHub</a>
+            <a href="https://testnet.bscscan.com/address/0x505c12C3140202C8B9362a22C7D19eDF604aa05c" target="_blank" rel="noreferrer">Contract</a>
+            <a href="https://sourcify.dev/#/lookup/0x505c12C3140202C8B9362a22C7D19eDF604aa05c" target="_blank" rel="noreferrer">Sourcify</a>
+          </div>
+        </footer>
+      </div>
+    </div>
   )
 }
+
 
 function App() {
   const { pool, err, loading, reload } = usePool()
