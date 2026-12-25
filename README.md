@@ -3,8 +3,42 @@
 Get an insurance price without telling the insurer your private answers.
 
 Live demo: https://dune-two.vercel.app
-Contract (BNB Smart Chain testnet): `0x505c12C3140202C8B9362a22C7D19eDF604aa05c`
+Contract (BNB Smart Chain testnet, chain 97):
+`0x505c12C3140202C8B9362a22C7D19eDF604aa05c`
 Source verified on Sourcify (exact match).
+
+## Judge quickstart (5 minutes)
+
+Testnet only. Test money only. You need a small amount of tBNB for gas
+for two transactions. The quote and buy steps need it. Decrypting your
+premium is a free signature, not a transaction.
+
+1. Open https://dune-two.vercel.app and press **Get started**. Log in
+   with email or wallet (Privy). An embedded wallet is created if you
+   have none. The app is on BNB Smart Chain testnet.
+2. Press **Get cover**. Answer the five questions. Enter the demo proof
+   code shown on the page: `DUNE-DEMO-7F3K`. A wrong code is rejected
+   and nothing is signed.
+3. Set cover to **100**. Press **Encrypt answers & get my price**.
+   Approve the quote transaction.
+4. Press reveal / decrypt when asked and sign the free message. Only
+   your wallet can read the premium. On the recorded run, cover 100
+   priced at **2 cUSD**. Your price depends on your answers: 2% to 8%
+   of cover, so 100 cover prices between 2 and 8 cUSD.
+5. Press **Buy this policy**. Approve one transaction. A relayer loads
+   free test dollars and finalises the paid-in-full proof, so there are
+   no extra signatures. Three signatures in total: quote, free decrypt,
+   buy.
+6. Open **My policy**. The policy should show as active. Open **Pool**
+   to see the solvency yes-or-no.
+7. Claim, if you test it: open **File a claim** and submit. A 2-of-3
+   jury must approve before payout. The jury keys are held by the team
+   in this demo, so a claim you file will wait for jury approval. The
+   recorded claim run is in `deployments/`: approved, payout decrypted
+   by the claimant at 100 cUSD.
+
+If a step stalls, check tBNB balance first, then reload and check
+**My policy** before retrying a buy.
 
 ## The problem
 
@@ -213,6 +247,35 @@ encrypted farm data, device cover, travel cover. The pattern is the same
 each time — encrypt the inputs, price on ciphertext, reveal only the
 yes-or-no answers the public actually needs, and let the buyer be the only
 person who ever sees their own price.
+
+## Docs and API
+
+Design notes:
+
+- [Architecture](docs/ARCHITECTURE.md) — contract, token, attestor, jury,
+  relayer, and how they fit.
+- [Frontend integration](docs/FRONTEND_INTEGRATION.md) — encryption,
+  decryption, and wallet flow in the browser.
+- [Research](docs/RESEARCH.md) — what was checked before building.
+- [Review](docs/REVIEW.md) — known weak points, stated plainly.
+- [UI review](docs/UI_REVIEW.md) — interface checks.
+
+Serverless API (`frontend/api/`). Keys stay server-side. None of these
+endpoints receives a readable answer or amount.
+
+- `POST /api/attest` — body: `user`, `answers` (five encrypted handles),
+  `cover` (encrypted handle), `expiry`, `proofCode`. Checks the demo
+  proof code first. Wrong code: `403`, no signature. Right code: signs
+  the digest the contract verifies, bound to user, handles, nonce, and
+  expiry. Returns `signature` and `expiry`.
+- `POST /api/fund` — body: `user`, `quoteId`. Checks the quote belongs
+  to the user, is unused, and has not expired. Wraps a fixed 500 test
+  dollars to the user. The amount is fixed so it cannot leak the
+  premium. Returns `funded` and the transaction hash.
+- `POST /api/finalize` — body: `policyId`. Reads the public
+  paid-in-full boolean with its KMS proof and calls `finalizeBuy`.
+  Anyone can call this. It learns the yes-or-no and nothing else.
+  Returns policy `status` and the transaction hash.
 
 ## Run it
 
