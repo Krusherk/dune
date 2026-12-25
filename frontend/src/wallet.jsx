@@ -83,7 +83,9 @@ export default function PrivyWallet(props) {
       config={{
         loginMethods: ['email', 'wallet'],
         appearance: { theme: 'light', accentColor: '#111111', walletChainType: 'ethereum-only' },
-        embeddedWallets: { ethereum: { createOnLogin: 'users-without-wallets' }, showWalletUIs: false },
+        // Jake wants to SEE each approval: embedded wallet shows a Privy
+        // confirmation popup for every transaction and signature.
+        embeddedWallets: { ethereum: { createOnLogin: 'users-without-wallets' }, showWalletUIs: true },
         defaultChain: bscTestnet,
         supportedChains: [bscTestnet],
       }}
