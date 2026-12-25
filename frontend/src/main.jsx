@@ -52,7 +52,7 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
       <header className="mh-header">
         <div className="mh-hwrap">
           <button className="mh-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Dune home">
-            <span className="mh-mark" aria-hidden="true" />DUNE
+            <img className="mh-mark" src="/logo.svg" alt="" aria-hidden="true" />DUNE
           </button>
           <nav className="mh-nav" aria-label="Homepage">
             {navItems.map(([r, label]) => (
@@ -179,7 +179,7 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
         <footer className="mh-footer">
           <div>
             <button className="mh-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Dune home">
-              <span className="mh-mark" aria-hidden="true" />DUNE
+              <img className="mh-mark" src="/logo.svg" alt="" aria-hidden="true" />DUNE
             </button>
             <p className="mh-note">Confidential income cover. Testnet only — no real money.</p>
           </div>
