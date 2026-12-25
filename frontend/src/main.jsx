@@ -136,6 +136,20 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
           <button className="mh-textlink" onClick={() => go('pool')}>Check the pool →</button>
         </section>
 
+        <section className="mh-section reveal" aria-label="Proof">
+          <div className="mh-eyebrow"><span className="br">{'{'}</span> Proof <span className="br">{'}'}</span></div>
+          <div className="mh-shead">
+            <h2>Live, not a mockup.</h2>
+            <p className="mh-lead">CoverPool is deployed on BNB testnet and source-verified. The pool was seeded with 20,000 test cUSD on top of the first 500, and solvency is a fresh on-chain proof — currently {solvent}.</p>
+          </div>
+          <div className="mh-tech">
+            <div className="mh-t"><label>Contract</label><b>0x505c…aa05c</b><p><a href="https://testnet.bscscan.com/address/0x505c12C3140202C8B9362a22C7D19eDF604aa05c" target="_blank" rel="noreferrer">CoverPool on BscScan ↗</a></p></div>
+            <div className="mh-t"><label>Source</label><b>Verified</b><p><a href="https://sourcify.dev/#/lookup/0x505c12C3140202C8B9362a22C7D19eDF604aa05c" target="_blank" rel="noreferrer">Exact-match source on Sourcify ↗</a></p></div>
+            <div className="mh-t"><label>Live smoke</label><b>2 cUSD</b><p>100 cover priced at 2 cUSD premium, bought in one transaction, policy Active.</p></div>
+            <div className="mh-t"><label>Pool seed</label><b>20,500</b><p>Test cUSD seeded so a max 5,000 cover is a quarter of reserves.</p></div>
+          </div>
+        </section>
+
         <section className="mh-section reveal">
           <div className="mh-eyebrow"><span className="br">{'{'}</span> Technology <span className="br">{'}'}</span></div>
           <div className="mh-shead">
@@ -312,7 +326,7 @@ function App() {
       connectButton={connectButton} bare={route === 'home'}>
       {route === 'home' && <Home pool={pool} err={err} loading={loading} reload={reload} go={go} getStarted={getStarted} />}
       {route === 'app' && <Dashboard pool={pool} err={err} loading={loading} reload={reload} go={go} account={account} connect={connect} route={route} />}
-      {route === 'cover' && <GetCover account={account} connect={connect} signerRef={signerRef} go={go} route={route} />}
+      {route === 'cover' && <GetCover account={account} connect={connect} signerRef={signerRef} go={go} route={route} pool={pool} />}
       {route === 'policy' && <MyPolicy account={account} connect={connect} signerRef={signerRef} go={go} route={route} />}
       {route === 'pool' && <Pool pool={pool} err={err} loading={loading} reload={reload} account={account} connect={connect} signerRef={signerRef} go={go} route={route} />}
       {route === 'claim' && <Claim account={account} connect={connect} signerRef={signerRef} go={go} route={route} />}

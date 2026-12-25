@@ -152,8 +152,9 @@ that you use it. It hides what you told it and what you paid and received.
   and the policy creation happen together, and if anything about the quote
   is invalid the whole transaction reverts and no money moves.
 - **Attestor.** FHE hides answers, but something still has to check the
-  answers are true. In this demo a mock attestor signs that the encrypted
-  answers were checked. In production this role belongs to whoever already
+  answers are true. In this demo the attestor first checks a demo
+  credential proof code and refuses to sign without it (wrong code, no
+  signature), then signs the encrypted answers. In production this role belongs to whoever already
   knows the facts: a clinic for the health flag, a platform for income
   steadiness, an employer or licensing body for work type. The attestor
   signs the encrypted answers. It does not need to publish them, and the
@@ -188,9 +189,14 @@ deployed.
 
 - This is a mutual cover pool on testnet, with test money. It is not a
   licensed insurer, and no real funds are involved.
-- Answer checking uses a mock attestor in this demo. The encryption and
-  pricing are real; the checking of answers is not yet connected to a real
-  clinic, platform, or employer.
+- Answer checking uses a demo credential gate in this demo: the attestor
+  verifies a proof code before signing and rejects wrong codes. The
+  encryption and pricing are real; the checking of answers is not yet
+  connected to a real clinic, platform, or employer.
+- The pool is seeded with 20,500 test cUSD, cover per policy is capped at
+  5,000, and if a solvency proof ever says no, the app pauses new quotes
+  and buys until the pool is topped up and re-proven. Enforcing that gate
+  inside the contract is the production step.
 - Claims are approved by a small jury in this demo. A production version
   needs a wider, accountable way to verify triggers.
 - Addresses and timing are public. Dune protects answers and amounts, not

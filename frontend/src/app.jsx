@@ -332,7 +332,7 @@ const QUESTIONS = [
   ['Claims in the past?', 'Roughly how many. Encrypted before it leaves your browser.', ['None', 'One', 'Two', 'Three or more']],
 ]
 
-export function GetCover({ account, connect, signerRef, go, route }) {
+export function GetCover({ account, connect, signerRef, go, route, pool }) {
   const [answers, setAnswers] = useState([null, null, null, null, null])
   const [cover, setCover] = useState(500)
   const [stepIdx, setStepIdx] = useState(0) // 0-4 questions, 5 cover
@@ -343,11 +343,14 @@ export function GetCover({ account, connect, signerRef, go, route }) {
   })
   const [phase, setPhase] = useState(quote ? 'review' : 'form') // form | review | done
   const [bought, setBought] = useState(null)
+  const [proofCode, setProofCode] = useState('')
+  const insolvent = Boolean(pool?.known && !pool.solvent)
   const answered = answers.every(a => a !== null)
   const totalSteps = 6
 
   async function getQuote() {
     if (!account) { connect(); setStep('Connect your wallet, then press the button again. Your answers stay on this screen — nothing has been sent anywhere yet.'); return }
+    if (insolvent) { setStep('Pool solvency proof says No — new quotes are paused until the pool is topped up and re-proven. Nothing was sent.'); return }
     setBusy(true); setBought(null)
     try {
       const signer = signerRef.current
@@ -357,12 +360,13 @@ export function GetCover({ account, connect, signerRef, go, route }) {
         values: [...answers.map(value => ({ type: 'euint8', value })), { type: 'euint64', value: BigInt(cover) * U }],
         contractAddress: POOL, userAddress: account,
       })
-      setStep('Asking the mock attestor to sign your encrypted answers…')
+      setStep('Checking your demo credential, then asking the attestor to sign your encrypted answers…')
       const expiry = Math.floor(Date.now() / 1000) + 3600
       const res = await fetch('/api/attest', {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ user: account, answers: encryptedValues.slice(0, 5), cover: encryptedValues[5], expiry }),
+        body: JSON.stringify({ user: account, answers: encryptedValues.slice(0, 5), cover: encryptedValues[5], expiry, proofCode }),
       })
+      if (res.status === 403) throw new Error('Demo credential check failed — the attestor refused to sign. Check the proof code and try again. Nothing was sent on-chain.')
       if (!res.ok) throw new Error('The attestor endpoint is not switched on for this deployment yet. Your answers were encrypted, but nothing was sent on-chain and nothing was charged.')
       const { signature } = await res.json()
       setStep('Pricing you on ciphertext — confirm the quote transaction in your wallet. This is a transaction and needs a little tBNB for gas.')
@@ -389,6 +393,7 @@ export function GetCover({ account, connect, signerRef, go, route }) {
   async function buy() {
     if (!quote) return
     if (!account) { connect(); setStep('Reconnect the wallet that got this quote, then press Buy again.'); return }
+    try { const c = readPool(); if ((await c.solvencyKnown()) && !(await c.lastSolvent())) { setStep('Pool solvency proof says No — buying is paused until the pool is topped up and re-proven. Nothing was charged.'); return } } catch {}
     setBusy(true)
     try {
       const signer = signerRef.current
@@ -490,7 +495,14 @@ export function GetCover({ account, connect, signerRef, go, route }) {
                   ))}
                 </div>
                 <p className="hint">Premium tiers run 2%–8% of cover, so roughly {(cover * 0.02).toFixed(0)}–{(cover * 0.08).toFixed(0)} cUSD here.
-                  That range is an estimate — your real premium is computed on-chain from your encrypted answers.</p>
+                  That range is an estimate — your real premium is computed on-chain from your encrypted answers.
+                  Cover is capped at 5,000 cUSD, a quarter of the 20,000 cUSD seeded into the pool.</p>
+                <label className="proof-label" htmlFor="proof-code">Demo credential proof code</label>
+                <input id="proof-code" className="proof-input" value={proofCode} autoComplete="off"
+                  onChange={e => setProofCode(e.target.value)} placeholder="DUNE-DEMO-7F3K" />
+                <p className="hint">The attestor checks this code before signing — a wrong code is rejected and no quote is priced.
+                  Demo code: <strong>DUNE-DEMO-7F3K</strong>. In production this is a real verifier (clinic, platform or employer) attesting your bands.</p>
+                {insolvent && <p className="hint" role="alert"><strong>Pool not solvent on the last proof — new quotes are paused</strong> until it is topped up and re-proven.</p>}
               </>
             )}
             <Status msg={step} />
@@ -501,13 +513,13 @@ export function GetCover({ account, connect, signerRef, go, route }) {
                   {answers[stepIdx] === null ? 'Choose an answer to continue' : 'Continue'}
                 </Btn>
               ) : (
-                <Btn kind="accent" onClick={getQuote} busy={busy} disabled={!answered}>
-                  {busy ? 'Working — keep this tab open' : account ? 'Encrypt answers & get my price' : 'Connect wallet to get your quote'}
+                <Btn kind="accent" onClick={getQuote} busy={busy} disabled={!answered || !proofCode.trim() || insolvent}>
+                  {busy ? 'Working — keep this tab open' : insolvent ? 'Paused — pool not solvent' : !proofCode.trim() ? 'Enter the demo proof code' : account ? 'Encrypt answers & get my price' : 'Connect wallet to get your quote'}
                 </Btn>
               )}
             </div>
-            <p className="fineprint">No wallet needed until the last step. Answer checking uses a mock attestor in this demo:
-              it signs that your encrypted answers are well-formed. In production that signature comes from a real verifier.</p>
+            <p className="fineprint">No wallet needed until the last step. Answer checking uses a demo credential gate:
+              the attestor verifies your proof code first and refuses to sign without it. In production that check is a real verifier of the facts.</p>
           </section>
         )}
 
@@ -679,7 +691,7 @@ export function Pool({ pool, err, loading, reload, account, connect, signerRef, 
           <p>Anyone can re-run the solvency check — including you, right now. The contract compares encrypted
             pool funds against encrypted total cover; KMS signatures verify the single yes-or-no before it is recorded.</p>
           <p>Reserves and total cover are never published, by design: publishing them would leak how much
-            cover members hold. Solvency is reported, not enforced — a short pool would show here in public.</p>
+            cover members hold. If a proof ever says No, the app pauses new quotes and buys until the pool is topped up and re-proven. The contract records the proof; the gate is enforced in the app today.</p>
           <Btn onClick={runCheck} busy={busy} className="wide">
             {busy ? 'Proving…' : account ? 'Run a fresh solvency check' : 'Connect wallet to run the check'}</Btn>
           <Status msg={msg} />
@@ -864,10 +876,10 @@ export function How({ go, route }) {
       <section className="surface" aria-label="Honest limits">
         <h2>Honest limits</h2>
         <ul className="limits">
-          <li><strong>Mock attestor.</strong> Answer checking is a demo signer today; production needs a real verifier so people cannot lie about their bands.</li>
+          <li><strong>Demo credential gate.</strong> The attestor checks a proof code before signing and rejects wrong codes; production needs a real verifier so people cannot lie about their bands.</li>
           <li><strong>Jury claims.</strong> Three wallets we control approve triggers in this demo.</li>
           <li><strong>Simple risk model.</strong> Weighted bands and four premium tiers, invented for the demo.</li>
-          <li><strong>Solvency reported, not enforced.</strong> The proof is public; topping up a short pool is governance, not code, for now.</li>
+          <li><strong>Solvency gate in the app.</strong> A No proof pauses new quotes and buys in the app; enforcing it inside the contract is the production step.</li>
           <li><strong>Testnet mutual pool.</strong> Not a licensed insurer, no real money.</li>
         </ul>
         <div className="btnrow">
