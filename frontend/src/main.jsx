@@ -2,11 +2,11 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserProvider } from 'ethers'
 import './styles.css'
-import { Shell, Dashboard, GetCover, MyPolicy, Pool, Claim, How, usePool, RPC, short } from './app.jsx'
+import { Shell, Dashboard, GetCover, MyPolicy, Pool, Claim, How, Docs, usePool, RPC, short } from './app.jsx'
 
 const HAS_PRIVY = Boolean(import.meta.env.VITE_PRIVY_APP_ID)
 const PrivyWallet = HAS_PRIVY ? lazy(() => import('./wallet.jsx')) : null
-const ROUTES = ['home', 'app', 'cover', 'policy', 'pool', 'claim', 'how']
+const ROUTES = ['home', 'app', 'cover', 'policy', 'pool', 'claim', 'how', 'docs']
 
 function routeFromHash() {
   const r = window.location.hash.replace('#/', '').replace('#', '')
@@ -46,7 +46,7 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
     return () => { io.disconnect(); window.removeEventListener('scroll', onScroll) }
   }, [])
 
-  const navItems = [['cover', 'Cover'], ['pool', 'Pool'], ['claim', 'Claims'], ['how', 'Resources']]
+  const navItems = [['cover', 'Cover'], ['pool', 'Pool'], ['claim', 'Claims'], ['how', 'How'], ['docs', 'Docs']]
   return (
     <div className="mh">
       <header className="mh-header">
@@ -207,7 +207,8 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
           <div><h4>Build</h4>
             <a href="https://github.com/Krusherk/dune" target="_blank" rel="noreferrer">GitHub</a>
             <a href="https://testnet.bscscan.com/address/0x505c12C3140202C8B9362a22C7D19eDF604aa05c" target="_blank" rel="noreferrer">Contract</a>
-            <a href="https://github.com/Krusherk/dune#readme" target="_blank" rel="noreferrer">Docs</a></div>
+            <button onClick={() => go('docs')}>Docs</button>
+            <a href="https://github.com/Krusherk/dune#readme" target="_blank" rel="noreferrer">README</a></div>
           <div><h4>Resources</h4>
             <button onClick={() => go('how')}>How it works</button>
             <button onClick={() => scrollTo('mh-faq')}>FAQ</button></div>
@@ -331,6 +332,7 @@ function App() {
       {route === 'pool' && <Pool pool={pool} err={err} loading={loading} reload={reload} account={account} connect={connect} signerRef={signerRef} go={go} route={route} />}
       {route === 'claim' && <Claim account={account} connect={connect} signerRef={signerRef} go={go} route={route} />}
       {route === 'how' && <How go={go} route={route} />}
+      {route === 'docs' && <Docs go={go} route={route} />}
     </Shell>
   )
 }

@@ -127,7 +127,7 @@ export function Status({ msg, tone }) {
 
 const NAV = [
   ['app', 'Home'], ['cover', 'Get cover'], ['policy', 'My policy'],
-  ['pool', 'Pool'], ['claim', 'Claim'], ['how', 'How it works'],
+  ['pool', 'Pool'], ['claim', 'Claim'], ['how', 'How'], ['docs', 'Docs'],
 ]
 const BOTTOM = [['app', 'Home'], ['cover', 'Get cover'], ['policy', 'Policy'], ['pool', 'Pool']]
 
@@ -176,7 +176,7 @@ export function Shell({ route, go, account, connect, walletMsg, connectButton, c
           <button key={r} className={route === r ? 'on' : ''} aria-current={route === r ? 'page' : undefined}
             onClick={() => nav(r)}>{label}</button>
         ))}
-        <button className={menu || route === 'claim' || route === 'how' ? 'on' : ''} aria-expanded={menu}
+        <button className={menu || route === 'claim' || route === 'how' || route === 'docs' ? 'on' : ''} aria-expanded={menu}
           onClick={() => setMenu(m => !m)}>More</button>
       </nav>
       <footer className="app-footer"><span>© 2026 Dune · Testnet only</span><span>BNB Testnet · Zama FHE · ERC-7984</span></footer>
@@ -829,64 +829,230 @@ export function Claim({ account, connect, signerRef, go, route }) {
 }
 
 export function How({ go, route }) {
-  const rows = [
-    ['Your answers', 'You', 'No', 'No', 'No'],
-    ['Risk score', 'No one', 'No', 'No', 'No'],
-    ['Premium', 'You', 'Pulls it', 'No', 'No'],
-    ['Cover amount', 'You', 'Yes', 'No', 'No'],
-    ['Claim payout', 'You', 'No', 'No', 'No'],
-    ['Solvent: yes or no', 'Yes', 'Yes', 'Yes', 'Yes'],
-  ]
   return (
     <>
       <PageHead kicker="How it works" title="Priced on answers nobody can read."
-        lede="Normal insurance takes your data and keeps it. Dune encrypts five banded answers in your browser and prices the ciphertext with Zama FHE." />
+        lede="Five encrypted answers. One encrypted price. One payment. Cover for 30 days." />
       <div className="app-shell">
         <AppNav route={route} go={go} />
-      <ol className="steps-list">
-        {[
-          ['Answer privately', 'Five banded questions — age, income steadiness, work risk, health flag, past claims — encrypted in your browser before anything leaves it. A mock attestor signs that the encrypted answers are well-formed; production needs a real verifier.', 'keychain.png'],
-          ['Priced on ciphertext', 'The contract computes a weighted risk score and a premium tier (2%–8% of cover) on encrypted values. Nobody can decrypt the score — not us, not you. Only you can decrypt your premium.', 'sticker.png'],
-          ['Pay confidentially', 'The premium moves in confidential cUSD into one mutual pool. Paying short voids the policy and auto-refunds; the paid-in-full proof reveals one yes-or-no, never the amount.', 'coins.png'],
-          ['The pool proves itself', 'Anyone can run the solvency check. Encrypted funds are compared with encrypted total cover, and one KMS-verified yes-or-no is recorded in public.', 'oasis.png'],
-          ['Claim quietly', 'A 2-of-3 jury approves the trigger without seeing amounts. The payout is your encrypted cover; ineligible or duplicate claims pay exactly zero.', 'ticket.png'],
-        ].map(([title, text], i) => (
-          <li key={title} className="step-row">
-            <span className="step-num" aria-hidden="true">{i + 1}</span>
-            <div><h2>{title}</h2><p>{text}</p></div>
-          </li>
-        ))}
-      </ol>
-      <section className="surface" aria-label="Who can decrypt what">
-        <h2>Who can decrypt what</h2>
-        <div className="decrypt-rows" role="table" aria-label="Decryption access by value">
-          <div className="decrypt-row head" role="row">
-            <span role="columnheader">Value</span><span role="columnheader">You</span>
-            <span role="columnheader">Pool</span><span role="columnheader">Jury</span><span role="columnheader">Public</span>
-          </div>
-          {rows.map(r => (
-            <div className="decrypt-row" role="row" key={r[0]}>
-              <span role="cell">{r[0]}</span>{r.slice(1).map((c, i) => <span role="cell" key={i}>{c}</span>)}
-            </div>
+        <ol className="steps-list">
+          {[
+            ['Answer privately', 'Five banded answers are encrypted in your browser.'],
+            ['Get your price', 'The contract scores the ciphertext. Only you decrypt the premium.'],
+            ['Pay once', 'Confidential cUSD moves in one transaction. Paid-in-full becomes one public yes-or-no.'],
+            ['Claim quietly', 'A jury checks that work stopped, never your answers or amounts.'],
+          ].map(([title, text], i) => (
+            <li key={title} className="step-row">
+              <span className="step-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <div><h2>{title}</h2><p>{text}</p></div>
+            </li>
           ))}
-        </div>
-        <p className="hint">Addresses, timing and policy existence are public. Amounts, answers and scores are not.
-          Your premium tier can hint at a risk band — that limit is real and stated plainly.</p>
-      </section>
-      <section className="surface" aria-label="Honest limits">
-        <h2>Honest limits</h2>
-        <ul className="limits">
-          <li><strong>Demo credential gate.</strong> The attestor checks a proof code before signing and rejects wrong codes; production needs a real verifier so people cannot lie about their bands.</li>
-          <li><strong>Jury claims.</strong> Three wallets we control approve triggers in this demo.</li>
-          <li><strong>Simple risk model.</strong> Weighted bands and four premium tiers, invented for the demo.</li>
-          <li><strong>Solvency gate in the app.</strong> A No proof pauses new quotes and buys in the app; enforcing it inside the contract is the production step.</li>
-          <li><strong>Testnet mutual pool.</strong> Not a licensed insurer, no real money.</li>
-        </ul>
+        </ol>
         <div className="btnrow">
           <Btn onClick={() => go('cover')}>Get cover</Btn>
-          <a className="btn btn-second" href={`https://sourcify.dev/#/lookup/${POOL}`} target="_blank" rel="noreferrer">Read the verified contract</a>
+          <Btn kind="second" onClick={() => go('docs')}>Read the docs</Btn>
         </div>
-      </section>
+      </div>
+    </>
+  )
+}
+
+const DOC_SECTIONS = [
+  ['quickstart', 'Judge quickstart'],
+  ['fhe', 'How FHE works'],
+  ['privacy', 'Public / private'],
+  ['contract', 'Contract'],
+  ['api', 'API'],
+  ['limits', 'Honest limits'],
+  ['repo', 'Repo'],
+]
+
+function DocSection({ id, label, title, children }) {
+  return (
+    <section className="doc-section" id={`doc-${id}`} aria-labelledby={`doc-${id}-title`}>
+      <div className="doc-label"><span className="br">{'{'}</span> {label} <span className="br">{'}'}</span></div>
+      <h2 id={`doc-${id}-title`}>{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+export function Docs({ go, route }) {
+  const [copied, setCopied] = useState('')
+  const jump = id => document.getElementById(`doc-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const copy = async (label, value) => {
+    try {
+      await Promise.race([
+        navigator.clipboard.writeText(value),
+        new Promise((_, reject) => setTimeout(reject, 800)),
+      ])
+    } catch {
+      const el = document.createElement('textarea')
+      el.value = value; document.body.appendChild(el); el.select()
+      document.execCommand('copy'); el.remove()
+    }
+    setCopied(label)
+    setTimeout(() => setCopied(''), 2200)
+  }
+  const privacyRows = [
+    ['Your answers', 'You know them', 'Never public'],
+    ['Risk score', 'No one can decrypt it', 'Never public'],
+    ['Premium', 'Only your wallet', 'Never public'],
+    ['Cover + payout', 'Only your wallet', 'Never public'],
+    ['Pool reserves + liabilities', 'Contract, encrypted', 'Never public'],
+    ['Paid in full?', 'Contract proof', 'Public yes / no'],
+    ['Pool solvent?', 'Contract proof', 'Public yes / no'],
+    ['Address + timing', 'Anyone', 'Public'],
+  ]
+  return (
+    <>
+      <PageHead kicker="Docs" title="Everything a judge needs."
+        lede="Run Dune in five minutes, see what FHE actually does, and check the limits we state plainly." />
+      <div className="docs-layout">
+        <aside className="docs-toc" aria-label="Docs contents">
+          <div className="docs-toc-brand">
+            <img className="logo-mark" src="/logo.svg" alt="" aria-hidden="true" />
+            <span>DUNE DOCS</span>
+          </div>
+          <nav>
+            {DOC_SECTIONS.map(([id, label], i) => (
+              <button key={id} onClick={() => jump(id)}>
+                <span>{String(i + 1).padStart(2, '0')}</span>{label}
+              </button>
+            ))}
+          </nav>
+          <div className="docs-toc-links">
+            <a href="https://github.com/Krusherk/dune" target="_blank" rel="noreferrer">GitHub repo ↗</a>
+            <a href="https://github.com/Krusherk/dune#readme" target="_blank" rel="noreferrer">Full README ↗</a>
+          </div>
+        </aside>
+
+        <div className="docs-main">
+          <DocSection id="quickstart" label="01 · Start here" title="Judge quickstart">
+            <p className="doc-lede">BNB Smart Chain testnet only. Test money only. You need a little tBNB for the quote and buy transactions. Decrypting your premium is a free signature.</p>
+            <ol className="doc-steps">
+              <li><b>Open Dune and press Get started.</b><span>Log in with email or wallet through Privy. An embedded wallet is created if you have none.</span></li>
+              <li><b>Press Get cover and answer five questions.</b><span>Enter the demo proof code <code>DUNE-DEMO-7F3K</code>. A wrong code is rejected and nothing is signed.</span></li>
+              <li><b>Set cover to 100.</b><span>Press <strong>Encrypt answers &amp; get my price</strong>, then approve the quote transaction.</span></li>
+              <li><b>Reveal your premium.</b><span>Sign the free decrypt message. The recorded run priced 100 cover at 2 cUSD; the full range is 2–8 cUSD.</span></li>
+              <li><b>Press Buy this policy.</b><span>Approve one transaction. A relayer loads fixed test dollars and finalises the paid-in-full proof.</span></li>
+              <li><b>Check My policy and Pool.</b><span>The policy should be active. Pool shows the public solvency yes-or-no.</span></li>
+              <li><b>Claim only if testing the full path.</b><span>A team-held 2-of-3 jury must approve, so a new claim waits. The recorded approved claim paid 100 cUSD.</span></li>
+            </ol>
+            <div className="btnrow">
+              <Btn onClick={() => go('cover')}>Start the quickstart</Btn>
+              <Btn kind="second" onClick={() => go('pool')}>Check the pool</Btn>
+            </div>
+            <p className="hint">If a step stalls, check tBNB first. Reload and check My policy before retrying a buy.</p>
+          </DocSection>
+
+          <DocSection id="fhe" label="02 · Mechanism" title="How FHE works in Dune">
+            <p className="doc-lede">Fully homomorphic encryption lets the contract compute on encrypted values and return an encrypted result. It never needs the readable inputs.</p>
+            <div className="doc-grid">
+              {[
+                ['Encrypt', 'Your browser encrypts five banded answers and the cover amount before anything is sent.'],
+                ['Score', 'CoverPool combines the ciphertexts into an encrypted risk score. No one is given decryption access to that score.'],
+                ['Price', 'The score maps to an encrypted premium tier: 2%–8% of cover. Only your wallet can decrypt your price.'],
+                ['Pay', 'Premium moves as confidential ERC-7984 cUSD. The contract compares payment with premium on ciphertext.'],
+                ['Reveal one bit', 'Paid-in-full becomes public yes-or-no. A short payment voids the policy and refunds; the amount stays hidden.'],
+                ['Prove solvency', 'Encrypted reserves are compared with encrypted liabilities. The public result is solvent: yes or no.'],
+              ].map(([title, text], i) => (
+                <article className="doc-card" key={title}>
+                  <span>{String(i + 1).padStart(2, '0')}</span><h3>{title}</h3><p>{text}</p>
+                </article>
+              ))}
+            </div>
+            <div className="doc-callout">
+              <b>Three signatures total</b>
+              <span>Quote transaction → free premium-decrypt signature → one buy transaction.</span>
+            </div>
+          </DocSection>
+
+          <DocSection id="privacy" label="03 · Boundary" title="Public / private">
+            <p className="doc-lede">Dune does not hide that a wallet used the pool. It hides the answers and amounts behind each policy.</p>
+            <div className="doc-table-wrap">
+              <table className="doc-table">
+                <thead><tr><th>Value</th><th>Who can read it</th><th>Public?</th></tr></thead>
+                <tbody>
+                  {privacyRows.map(([value, who, pub]) => (
+                    <tr key={value}><td><b>{value}</b></td><td>{who}</td><td><span className={pub.startsWith('Public') ? 'doc-public' : 'doc-private'}>{pub}</span></td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="hint">A premium tier can hint at a broad risk band if someone learns the price. Dune keeps that price encrypted to the buyer.</p>
+          </DocSection>
+
+          <DocSection id="contract" label="04 · On-chain" title="Contract">
+            <div className="doc-address">
+              <div>
+                <label>CoverPool · BNB testnet · chain 97</label>
+                <code>{POOL}</code>
+              </div>
+              <button className="doc-copy" onClick={() => copy('contract', POOL)}>{copied === 'contract' ? 'Copied ✓' : 'Copy'}</button>
+            </div>
+            <dl className="doc-facts">
+              <div><dt>Confidential token</dt><dd><code>{TOKEN}</code></dd></div>
+              <div><dt>Underlying test token</dt><dd><code>{UNDERLYING}</code></dd></div>
+              <div><dt>Cover</dt><dd>10–5,000 test cUSD · 30 days</dd></div>
+              <div><dt>Premium</dt><dd>2%–8% of cover, encrypted</dd></div>
+              <div><dt>Pool seed</dt><dd>20,500 test cUSD</dd></div>
+              <div><dt>Source</dt><dd>Sourcify exact match</dd></div>
+            </dl>
+            <div className="btnrow">
+              <a className="btn" href={`https://testnet.bscscan.com/address/${POOL}`} target="_blank" rel="noreferrer">BscScan ↗</a>
+              <a className="btn btn-second" href={`https://sourcify.dev/#/lookup/${POOL}`} target="_blank" rel="noreferrer">Verified source ↗</a>
+              <a className="btn btn-second" href="https://github.com/Krusherk/dune/blob/main/contracts/CoverPool.sol" target="_blank" rel="noreferrer">CoverPool.sol ↗</a>
+            </div>
+          </DocSection>
+
+          <DocSection id="api" label="05 · Serverless" title="API">
+            <p className="doc-lede">Keys stay server-side. None of these endpoints receives a readable answer or amount.</p>
+            <div className="doc-api">
+              {[
+                ['POST', '/api/attest', 'Checks the demo proof code, then signs encrypted answer handles. Wrong code returns 403 and no signature.', '{ user, answers[5], cover, expiry, proofCode }'],
+                ['POST', '/api/fund', 'Checks the quote owner, expiry and unused state, then wraps a fixed 500 test dollars. Fixed funding cannot leak the premium.', '{ user, quoteId }'],
+                ['POST', '/api/finalize', 'Reads the public paid-in-full proof and finalises the policy. Anyone can call it; it learns yes-or-no only.', '{ policyId }'],
+              ].map(([method, path, text, body]) => (
+                <article key={path}>
+                  <div><span>{method}</span><code>{path}</code></div>
+                  <p>{text}</p><code className="doc-body">{body}</code>
+                </article>
+              ))}
+            </div>
+          </DocSection>
+
+          <DocSection id="limits" label="06 · No theatre" title="Honest limits">
+            <ul className="limits doc-limits">
+              <li><strong>Testnet mutual pool.</strong> Not a licensed insurer. No real money.</li>
+              <li><strong>Demo credential gate.</strong> The attestor checks a proof code and rejects wrong codes. Production needs a clinic, platform or employer verifier for the bands.</li>
+              <li><strong>Team-held jury.</strong> Three wallets we control approve claim triggers in this demo. They never see answers or amounts.</li>
+              <li><strong>Simple pricing.</strong> Weighted bands and four tiers from 2%–8%. Real pricing needs real loss data.</li>
+              <li><strong>App-level solvency gate.</strong> A No proof pauses quotes and buys in the app. Enforcing the gate inside the contract is the production step.</li>
+              <li><strong>Participation is public.</strong> Addresses, timing and policy existence are visible. Answers, scores and amounts are not.</li>
+            </ul>
+          </DocSection>
+
+          <DocSection id="repo" label="07 · Source" title="Repo and deeper notes">
+            <div className="doc-links">
+              {[
+                ['GitHub repo', 'Code, contracts, tests and deployments', 'https://github.com/Krusherk/dune'],
+                ['Full README', 'Story, walkthrough, proof and run instructions', 'https://github.com/Krusherk/dune#readme'],
+                ['Architecture', 'Contract, token, attestor, jury and relayer', 'https://github.com/Krusherk/dune/blob/main/docs/ARCHITECTURE.md'],
+                ['Frontend integration', 'Browser encryption, decryption and wallet flow', 'https://github.com/Krusherk/dune/blob/main/docs/FRONTEND_INTEGRATION.md'],
+                ['Review', 'Known weak points, stated plainly', 'https://github.com/Krusherk/dune/blob/main/docs/REVIEW.md'],
+              ].map(([title, text, href]) => (
+                <a key={title} href={href} target="_blank" rel="noreferrer">
+                  <span><b>{title}</b><small>{text}</small></span><span aria-hidden="true">↗</span>
+                </a>
+              ))}
+            </div>
+            <div className="btnrow">
+              <Btn onClick={() => go('cover')}>Get cover</Btn>
+              <Btn kind="second" onClick={() => go('how')}>Short version</Btn>
+            </div>
+          </DocSection>
+        </div>
       </div>
     </>
   )
