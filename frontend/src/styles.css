@@ -403,9 +403,12 @@ input[type='range']{width:100%;height:48px;accent-color:#6E54FF}
   .mh-burger{display:flex}
   .mh-hwrap{padding:0 16px}
   .mh-frame{border:0}
-  .mh-hero{padding:24px 20px 48px}
-  .mh-hero h1{font-size:34.32px;line-height:42.32px;letter-spacing:-.858px;width:381px;max-width:98vw}
-  .mh-sub{max-width:340px}
+  .mh-hero{min-height:calc(100vh - 56px);min-height:calc(100svh - 56px);
+    padding:56px 20px 88px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .mh-hero h1{font-size:34.32px;line-height:42.32px;letter-spacing:-.858px;width:381px;max-width:98vw;margin-top:36px}
+  .mh-sub{max-width:340px;margin-top:24px}
+  .mh-hero .mh-cta{margin-top:44px}
+  .mh-hero .mh-btn{height:48px;padding:0 24px}
   .mh-stats{grid-template-columns:1fr 1fr}
   .mh-stat{height:124px;padding:24px 20px;border-bottom:1px solid #EBEBED}
   .mh-marquee .lbl{left:16px}
