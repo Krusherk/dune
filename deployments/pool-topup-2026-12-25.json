@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-25T12:59:50.057Z",
+  "pool": "0x505c12C3140202C8B9362a22C7D19eDF604aa05c",
+  "seedCusd": "20000",
+  "relayer": "0x5EF770010B50B002d89B408144370D312097129e",
+  "txs": {
+    "topUpRelayer": "0x37bb392311c1a97a83f8212f13796ecb7dd4fad77e80d9fdc4f5339c49d721ed",
+    "mintSeed": "0x7b72b9a1b059904e29bf5be7c8062d96575b705e0c94c91b8bf97f771d490520",
+    "approveSeed": "0x08feaa83c9d4e9ad7d705e661d50d5d49255f649ff76f1991cc6a87161c0bc83",
+    "seedPool20000": "0x17d7282e113b461cd8e5f1080d6b3c0110ca7127606f78c21d108a838c80461e",
+    "requestSolvency": "0x4415683062aa1118bf6c2bf10721385aff0d2134344a539f89934762a8ecce58",
+    "finalizeSolvency": "0xf39b10ec51820ba1029f3822dd47d069e420ace1669d954a88ed5b97029cb3b5"
+  },
+  "deployerTbnbAfter": "0.0418785083",
+  "relayerTbnbAfter": "0.029685426",
+  "lastSolvent": true,
+  "lastSolvencyAt": "1798203586"
+}
