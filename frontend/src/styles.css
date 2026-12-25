@@ -558,3 +558,20 @@ input[type='range']{width:100%;height:48px;accent-color:#6E54FF}
   .doc-facts>div{grid-template-columns:1fr;gap:5px}
   .doc-steps li{grid-template-columns:36px minmax(0,1fr);gap:10px}
 }
+
+/* confidentiality + UX pass */
+.status.bad{border-color:#F3C6C2;background:#FDF1F0;color:#6E1B16}
+.proof-row{display:flex;gap:8px;margin-top:8px}
+.proof-row .proof-input{margin-top:0;flex:1;min-width:0}
+.proof-row .chip{flex:none;min-height:48px}
+.warn-box{margin-top:18px;border:1px solid #F0D9A8;background:#FFF8E8;padding:16px;font-size:14px;line-height:22px;color:#5C4510;display:flex;flex-direction:column;gap:6px}
+.warn-box a{color:#6E54FF;font-weight:600}
+.wait-box{margin-top:18px;border:1px solid #DDD7FE;background:#F4F2FF;padding:18px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.wait-box p{font-size:14px;line-height:22px;color:#353542}
+.wait-dots{display:flex;gap:8px}
+.wait-dots span{width:14px;height:14px;border-radius:50%;border:2px solid #C9BFFF;background:#fff}
+.wait-dots span.on{background:#6E54FF;border-color:#6E54FF}
+.doc-table.matrix{min-width:720px}
+.doc-table td.yes-cell{color:#15803D;font-weight:600}
+.doc-table td.no-cell{color:#B5B5BE}
+@media (max-width:900px){.proof-row{flex-direction:column}.proof-row .chip{width:100%}}

@@ -70,7 +70,13 @@ export function usePool() {
 export const friendlyError = (e, fallback) => {
   const m = e?.shortMessage || e?.message || ''
   if (/user rejected|rejected the request|ACTION_REJECTED/i.test(m)) return 'You cancelled that in your wallet. Nothing was sent and nothing was charged.'
+  if (/insufficient funds|insufficient balance|gas required exceeds/i.test(m)) return 'Not enough tBNB for gas. This is testnet money only — top up this wallet from a BNB testnet faucet, then try again. Nothing was charged.'
+  if (/nonce|replacement transaction|already known/i.test(m)) return 'Your wallet has a stuck or duplicate transaction. Wait a minute, check My policy, then try once more. Do not keep pressing the button.'
+  if (/timeout|timed out|deadline/i.test(m)) return 'That took too long and may still land. Wait a minute and check My policy / claim status before retrying — retrying blind can duplicate it.'
+  if (/execution reverted|CALL_EXCEPTION|revert/i.test(m)) return 'The contract refused that. Common causes: quote expired, wrong wallet, policy not active, or claim already filed. Nothing was charged for a reverted transaction beyond gas.'
   if (/HTTP error|Failed to fetch|NetworkError|relayer/i.test(m)) return 'The encryption service could not be reached just now. Nothing was sent on-chain and nothing was charged — check your connection and try again.'
+  // Never dump raw RPC / hex errors on a first-time phone user.
+  if (m.length > 180 || /0x[0-9a-f]{40,}/i.test(m)) return fallback
   return m || fallback
 }
 
@@ -93,9 +99,10 @@ export async function getFhevm(signer) {
   return fhevmPromise
 }
 
-export async function userDecrypt(handle, signer) {
+export async function userDecryptMany(handles, signer) {
   const fhevm = await getFhevm(signer)
   const transportKeyPair = await fhevm.generateTransportKeyPair()
+  // ONE free signature covers every handle — never make the user sign per value.
   const signedPermit = await fhevm.signDecryptionPermit({
     contractAddresses: [POOL],
     startTimestamp: Math.floor(Date.now() / 1000),
@@ -103,10 +110,13 @@ export async function userDecrypt(handle, signer) {
     signerAddress: await signer.getAddress(),
     transportKeyPair, signer,
   })
-  const [value] = await fhevm.decryptValues({
-    encryptedValues: [handle], contractAddress: POOL, transportKeyPair, signedPermit,
+  const values = await fhevm.decryptValues({
+    encryptedValues: handles, contractAddress: POOL, transportKeyPair, signedPermit,
   })
-  return value.value
+  return values.map(v => v.value)
+}
+export async function userDecrypt(handle, signer) {
+  return (await userDecryptMany([handle], signer))[0]
 }
 
 export function Btn({ children, onClick, kind = 'main', disabled, busy, className = '' }) {
@@ -120,7 +130,8 @@ export function Btn({ children, onClick, kind = 'main', disabled, busy, classNam
 
 export function Status({ msg, tone }) {
   if (!msg) return null
-  return <p className={`status ${tone || ''}`} role="status">{msg}</p>
+  const bad = /failed|cancelled|not enough|refused|wrong|paused|unavailable|stuck/i.test(msg)
+  return <p className={`status ${tone || (bad ? 'bad' : '')}`} role={bad ? 'alert' : 'status'} aria-live="polite">{msg}</p>
 }
 
 
@@ -498,10 +509,18 @@ export function GetCover({ account, connect, signerRef, go, route, pool }) {
                   That range is an estimate — your real premium is computed on-chain from your encrypted answers.
                   Cover is capped at 5,000 cUSD, a quarter of the 20,000 cUSD seeded into the pool.</p>
                 <label className="proof-label" htmlFor="proof-code">Demo credential proof code</label>
-                <input id="proof-code" className="proof-input" value={proofCode} autoComplete="off"
-                  onChange={e => setProofCode(e.target.value)} placeholder="DUNE-DEMO-7F3K" />
+                <div className="proof-row">
+                  <input id="proof-code" className="proof-input" value={proofCode} autoComplete="off"
+                    onChange={e => setProofCode(e.target.value)} placeholder="Tap Fill demo code →" />
+                  <button type="button" className="chip" onClick={() => setProofCode('DUNE-DEMO-7F3K')}>Fill demo code</button>
+                </div>
                 <p className="hint">The attestor checks this code before signing — a wrong code is rejected and no quote is priced.
-                  Demo code: <strong>DUNE-DEMO-7F3K</strong>. In production this is a real verifier (clinic, platform or employer) attesting your bands.</p>
+                  In production this is a real verifier (clinic, platform or employer) attesting your bands.</p>
+                <div className="warn-box" role="note">
+                  <strong>Before you press quote: you need a little tBNB.</strong>
+                  <span>Quote and buy are BNB testnet transactions (gas only, test money). Decrypting your price is free.
+                  No tBNB yet? <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">Get testnet tBNB ↗</a> to the wallet shown top-right (tap it to copy).</span>
+                </div>
                 {insolvent && <p className="hint" role="alert"><strong>Pool not solvent on the last proof — new quotes are paused</strong> until it is topped up and re-proven.</p>}
               </>
             )}
@@ -538,8 +557,8 @@ export function GetCover({ account, connect, signerRef, go, route, pool }) {
               <div><dt>Does not cover</dt><dd>Anything outside that trigger; one claim per policy; duplicate claims pay zero</dd></div>
               <div><dt>How you pay</dt><dd>Confidential cUSD. Paying short voids the policy and auto-refunds</dd></div>
             </dl>
-            <p className="hint">Buying is one transaction. A relayer loads free test dollars and activates
-              your policy afterwards — you only confirm the payment itself.</p>
+            <p className="hint">Buying is one transaction and needs a little tBNB for gas. A relayer loads free test dollars and activates
+              your policy afterwards — you only confirm the payment itself. Keep this tab open until it says Active.</p>
             <Status msg={step} />
             <div className="form-nav">
               <Btn kind="ghost" disabled={busy} onClick={startAgain}>Start a new quote</Btn>
@@ -597,10 +616,9 @@ export function MyPolicy({ account, connect, signerRef, go, route }) {
     if (info.holder.toLowerCase() !== account.toLowerCase()) {
       setMsg('This policy belongs to a different wallet. Only its holder can decrypt the amounts — that is the product working as designed.'); return
     }
-    setBusy(true); setMsg('Sign the decryption permit in your wallet — a free signature, not a payment…')
+    setBusy(true); setMsg('One free signature decrypts both cover and premium — not a payment, no tBNB needed…')
     try {
-      const cover = await userDecrypt(info.coverHandle, signerRef.current)
-      const premium = await userDecrypt(info.premiumHandle, signerRef.current)
+      const [cover, premium] = await userDecryptMany([info.coverHandle, info.premiumHandle], signerRef.current)
       setDecrypted({ cover: formatUnits(cover, 6), premium: formatUnits(premium, 6) })
       setMsg('')
     } catch (e) { setMsg(friendlyError(e, 'Decryption failed. Try again.')) }
@@ -708,11 +726,13 @@ export function Pool({ pool, err, loading, reload, account, connect, signerRef, 
 
 export function Claim({ account, connect, signerRef, go, route }) {
   const [policyId, setPolicyId] = useState(() => localStorage.getItem('dune-policy') || '')
-  const [claimId, setClaimId] = useState('')
+  const [claimId, setClaimId] = useState(() => localStorage.getItem('dune-claim') || '')
+  const [checkedAt, setCheckedAt] = useState(null)
   const [info, setInfo] = useState(null)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   const [payout, setPayout] = useState(null)
+  useEffect(() => { if (claimId) check(claimId) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function file() {
     if (!account) { connect(); setMsg('Connect the policy holder wallet, then press File claim again. Tracking a claim below needs no wallet.'); return }
@@ -729,7 +749,7 @@ export function Claim({ account, connect, signerRef, go, route }) {
         try { const p = c.interface.parseLog(log); if (p?.name === 'ClaimFiled') cid = Number(p.args.claimId) } catch {}
       }
       if (cid === null) cid = Number(await c.nextClaimId()) - 1
-      setClaimId(String(cid))
+      setClaimId(String(cid)); localStorage.setItem('dune-claim', String(cid))
       setMsg(`Claim #${cid} filed. It now needs 2 of 3 jury approvals. Jurors see the trigger, never your amounts.`)
       await check(cid)
     } catch (e) { setMsg(friendlyError(e, 'Filing failed. Is the policy active, unexpired, and held by this wallet?')) }
@@ -744,6 +764,7 @@ export function Claim({ account, connect, signerRef, go, route }) {
       const cl = await readPool().getClaim(cid)
       setInfo({ id: cid, policyId: Number(cl[0]), claimant: cl[1], eligible: cl[2],
         approvals: Number(cl[3]), executed: cl[4], payoutHandle: cl[5] })
+      setCheckedAt(new Date())
     } catch { setMsg('That claim could not be read. Check the number and try again.') }
     finally { setBusy(false) }
   }
@@ -811,6 +832,15 @@ export function Claim({ account, connect, signerRef, go, route }) {
                 <div><dt>Eligible</dt><dd>{info.eligible ? 'Yes' : 'No — pays zero'}</dd></div>
                 <div><dt>Payout</dt><dd>{payout !== null ? `${Number(payout).toLocaleString()} cUSD` : 'Encrypted'}</dd></div>
               </dl>
+              {!info.executed && (
+                <div className="wait-box" role="status">
+                  <div className="wait-dots" aria-hidden="true"><span className={info.approvals >= 1 ? 'on' : ''} /><span className={info.approvals >= 2 ? 'on' : ''} /></div>
+                  <p><strong>Waiting for the jury.</strong> {info.approvals} of 2 approvals in.
+                  {info.approvals === 0 ? ' No juror has voted yet — in this demo the jury keys are team-held, so this can wait until the team approves. Your claim is safely on-chain; you do not need to file again.' : ' One more approval pays the claim automatically.'}
+                  {checkedAt ? ` Last checked ${checkedAt.toLocaleTimeString()}.` : ''}</p>
+                  <Btn kind="second" onClick={() => check(info.id)} busy={busy}>{busy ? 'Checking…' : 'Refresh status'}</Btn>
+                </div>
+              )}
               <div className="btnrow">
                 {!info.executed && <Btn onClick={approve} busy={busy}>Approve as juror</Btn>}
                 {info.executed && payout === null && <Btn onClick={decryptPayout} busy={busy}>Decrypt my payout</Btn>}
@@ -860,7 +890,9 @@ export function How({ go, route }) {
 const DOC_SECTIONS = [
   ['quickstart', 'Judge quickstart'],
   ['fhe', 'How FHE works'],
-  ['privacy', 'Public / private'],
+  ['privacy', 'Who can decrypt'],
+  ['trust', 'Attestor + jury'],
+  ['threats', 'Threat model'],
   ['contract', 'Contract'],
   ['api', 'API'],
   ['limits', 'Honest limits'],
@@ -968,22 +1000,79 @@ export function Docs({ go, route }) {
             </div>
           </DocSection>
 
-          <DocSection id="privacy" label="03 · Boundary" title="Public / private">
-            <p className="doc-lede">Dune does not hide that a wallet used the pool. It hides the answers and amounts behind each policy.</p>
+          <DocSection id="privacy" label="03 · Boundary" title="Who can decrypt what">
+            <p className="doc-lede">The exact boundary judges asked for. “Decrypt” means read the real value. Computing on ciphertext is not decrypting it.</p>
             <div className="doc-table-wrap">
-              <table className="doc-table">
-                <thead><tr><th>Value</th><th>Who can read it</th><th>Public?</th></tr></thead>
+              <table className="doc-table matrix">
+                <thead><tr><th>Value</th><th>You</th><th>Attestor</th><th>Jury</th><th>Relayer</th><th>Public</th></tr></thead>
                 <tbody>
-                  {privacyRows.map(([value, who, pub]) => (
-                    <tr key={value}><td><b>{value}</b></td><td>{who}</td><td><span className={pub.startsWith('Public') ? 'doc-public' : 'doc-private'}>{pub}</span></td></tr>
+                  {[
+                    ['5 answers', '✓ knows', '— handles only', '—', '—', '—'],
+                    ['Risk score', '—', '—', '—', '—', '—'],
+                    ['Premium', '✓ decrypt', '—', '—', '—', '—'],
+                    ['Cover amount', '✓ decrypt', '— handles only', '—', '—', '—'],
+                    ['Payout amount', '✓ decrypt', '—', '—', '—', '—'],
+                    ['Pool reserves / liabilities', '—', '—', '—', '—', '—'],
+                    ['Paid in full?', '✓', '✓', '✓', '✓ proof', '✓ yes/no'],
+                    ['Pool solvent?', '✓', '✓', '✓', '✓ proof', '✓ yes/no'],
+                    ['Address, timing, status', '✓', '✓', '✓', '✓', '✓'],
+                  ].map(row => (
+                    <tr key={row[0]}><td><b>{row[0]}</b></td>{row.slice(1).map((c, i) => <td key={i} className={c.startsWith('✓') ? 'yes-cell' : 'no-cell'}>{c}</td>)}</tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="hint">A premium tier can hint at a broad risk band if someone learns the price. Dune keeps that price encrypted to the buyer.</p>
+            <div className="doc-grid">
+              {[
+                ['Score: nobody', 'The encrypted score is never given decryption access — not to you, us, the jury or the attestor. It exists only to price.'],
+                ['Attestor sees handles', 'It signs encrypted handles bound to you, a nonce and expiry. It cannot read answers from a handle.'],
+                ['Relayer sees bits', 'Funding is a fixed 500 test dollars so it cannot leak premium. Finalising reads only the paid-in-full yes/no proof.'],
+              ].map(([title, text]) => (
+                <article className="doc-card" key={title}><h3>{title}</h3><p>{text}</p></article>
+              ))}
+            </div>
+            <p className="hint">Residual leak, stated plainly: participation, timing and status are public. A premium tier would hint at a broad band — which is why the premium itself stays encrypted to you.</p>
           </DocSection>
 
-          <DocSection id="contract" label="04 · On-chain" title="Contract">
+          <DocSection id="trust" label="04 · Trust roles" title="Attestor + jury: demo today, production path">
+            <p className="doc-lede">FHE hides data. It does not prove data is true, and it does not decide whether work really stopped. Those two jobs need accountable humans or institutions — here is exactly where Dune stands.</p>
+            <div className="doc-table-wrap">
+              <table className="doc-table">
+                <thead><tr><th>Role</th><th>Demo today</th><th>Production</th><th>Can it read amounts?</th></tr></thead>
+                <tbody>
+                  <tr><td><b>Attestor</b><br />checks answers are true</td><td>Demo proof code gate. Wrong code = 403, no signature. Signs encrypted handles only.</td><td>Whoever already knows the fact: clinic (health flag), platform/employer (income, work type). Each attests one band, bound to user + nonce + expiry, revocable keys.</td><td>No</td></tr>
+                  <tr><td><b>Jury</b><br />checks claim trigger</td><td>2-of-3 team-held wallets. A filed claim waits for team approval.</td><td>Wider accountable panel: staked jurors, published trigger evidence, appeal window, rotation + slashing for false approvals. Still trigger-only.</td><td>No</td></tr>
+                  <tr><td><b>Relayer</b><br />fund + finalise</td><td>Team serverless, fixed funding amount.</td><td>Permissionless: anyone can finalise; funding fixed or removed when real cUSD exists.</td><td>No — yes/no only</td></tr>
+                  <tr><td><b>Pool owner</b></td><td>Can rotate jury/attestor in demo.</td><td>Multisig + timelock, solvency gate enforced in contract, licensed insurer holds real reserves.</td><td>No</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="hint">What does not change in production: answers, score, premium, cover and payout stay encrypted, and no trust role gains decryption access to them.</p>
+          </DocSection>
+
+          <DocSection id="threats" label="05 · Threat model" title="Threat model">
+            <div className="doc-table-wrap">
+              <table className="doc-table">
+                <thead><tr><th>Attack</th><th>What stops it</th><th>Residual risk</th></tr></thead>
+                <tbody>
+                  {[
+                    ['Lie answers for cheap premium', 'Attestor signature required; demo code gate fail-closed', 'Demo code is shared — real verifier needed (see above)'],
+                    ['Pay short, claim full cover', 'Paid-in-full checked on ciphertext; short = void + auto-refund', 'None known in tests'],
+                    ['Replay someone else’s quote', 'Quote bound to owner, nonce, expiry; wrong payer reverts', 'None known in tests'],
+                    ['Duplicate / ineligible claim', 'One claim per policy; eligibility maths pays exactly zero', 'Jury honesty for trigger'],
+                    ['Drain pool with max cover', '5,000 cap = quarter of 20,500 seed; solvency proof; app pauses on No', 'Gate is app-level today, contract-level in production'],
+                    ['Infer answers from premium', 'Premium encrypted to buyer only; fixed relayer funding', 'Timing / participation still public'],
+                    ['Relayer or attestor reads data', 'Handles + yes/no proofs only; keys server-side', 'Key compromise = fake attestations, not decryption'],
+                    ['Quote spam / griefing', 'Quotes expire in 1 hour; gas cost per quote', 'No rate limit in demo'],
+                  ].map(([a, b, c]) => (
+                    <tr key={a}><td><b>{a}</b></td><td>{b}</td><td>{c}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </DocSection>
+
+          <DocSection id="contract" label="06 · On-chain" title="Contract">
             <div className="doc-address">
               <div>
                 <label>CoverPool · BNB testnet · chain 97</label>
@@ -1006,7 +1095,7 @@ export function Docs({ go, route }) {
             </div>
           </DocSection>
 
-          <DocSection id="api" label="05 · Serverless" title="API">
+          <DocSection id="api" label="07 · Serverless" title="API">
             <p className="doc-lede">Keys stay server-side. None of these endpoints receives a readable answer or amount.</p>
             <div className="doc-api">
               {[
@@ -1022,7 +1111,7 @@ export function Docs({ go, route }) {
             </div>
           </DocSection>
 
-          <DocSection id="limits" label="06 · No theatre" title="Honest limits">
+          <DocSection id="limits" label="08 · No theatre" title="Honest limits">
             <ul className="limits doc-limits">
               <li><strong>Testnet mutual pool.</strong> Not a licensed insurer. No real money.</li>
               <li><strong>Demo credential gate.</strong> The attestor checks a proof code and rejects wrong codes. Production needs a clinic, platform or employer verifier for the bands.</li>
@@ -1033,7 +1122,7 @@ export function Docs({ go, route }) {
             </ul>
           </DocSection>
 
-          <DocSection id="repo" label="07 · Source" title="Repo and deeper notes">
+          <DocSection id="repo" label="09 · Source" title="Repo and deeper notes">
             <div className="doc-links">
               {[
                 ['GitHub repo', 'Code, contracts, tests and deployments', 'https://github.com/Krusherk/dune'],
