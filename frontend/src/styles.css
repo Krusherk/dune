@@ -43,7 +43,7 @@ p{margin:0}
 .mh-hwrap{max-width:1152px;margin:auto;height:56px;padding:0 36px;display:flex;align-items:center;position:relative}
 .mh-logo{display:flex;align-items:center;gap:8px;font-family:'Inter Tight';font-size:20px;font-weight:600;
   letter-spacing:-.02em;line-height:20px;padding:6px 0;min-height:40px}
-.mh-mark{width:19px;height:19px;border:3.5px solid #6E54FF;border-radius:5px;transform:rotate(45deg);flex:none}
+.mh-mark{width:38px;height:19px;flex:none;display:block}
 .mh-nav{position:absolute;left:50%;transform:translateX(-50%);display:flex}
 .mh-nav button{height:32px;padding:0 12px;border-radius:6px;font-size:14px;line-height:20px;font-weight:500;
   color:#353542;display:flex;align-items:center;gap:5px;transition:background .18s}
@@ -183,7 +183,7 @@ p{margin:0}
   padding:0 64px;position:sticky;top:0;background:#fff;z-index:40}
 .wordmark{display:flex;align-items:center;gap:8px;font-family:'Inter Tight';font-size:20px;
   font-weight:600;letter-spacing:-.02em;padding:6px 0;min-height:40px;color:var(--app-ink)}
-.logo-mark{width:19px;height:19px;border:3.5px solid #6E54FF;border-radius:5px;transform:rotate(45deg);flex:none}
+.logo-mark{width:38px;height:19px;flex:none;display:block}
 .appnav{position:absolute;left:50%;transform:translateX(-50%);display:flex}
 .appnav button{height:40px;padding:8px 12px;font-family:'Roboto Mono',ui-monospace,monospace;
   font-size:11px;line-height:16px;font-weight:500;letter-spacing:.8px;text-transform:uppercase;

@@ -145,7 +145,7 @@ export function Shell({ route, go, account, connect, walletMsg, connectButton, c
     <div className={`frame route-${route}`}>
       <header className="appbar">
         <button className="wordmark" onClick={() => nav('home')} aria-label="Dune home">
-          <span className="logo-mark" aria-hidden="true" /><span className="word">DUNE</span>
+          <img className="logo-mark" src="/logo.svg" alt="" aria-hidden="true" /><span className="word">DUNE</span>
         </button>
         <nav className="appnav" aria-label="Primary">
           {NAV.map(([r, label]) => (
