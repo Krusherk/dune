@@ -1,0 +1,85 @@
+{
+  "version": 2,
+  "network": "bsc-testnet",
+  "chainId": 97,
+  "coverPool": "0x505c12C3140202C8B9362a22C7D19eDF604aa05c",
+  "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "underlying": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+  "relayerAndAttestor": "0x5EF770010B50B002d89B408144370D312097129e",
+  "sourcify": "https://sourcify.dev/#/lookup/0x505c12C3140202C8B9362a22C7D19eDF604aa05c",
+  "bscscan": "https://testnet.bscscan.com/address/0x505c12C3140202C8B9362a22C7D19eDF604aa05c",
+  "verifiedAt": "2026-12-28T22:05:00.000Z",
+  "deploymentAndPool": {
+    "deployV2": {
+      "block": 150145939,
+      "tx": "0x8c4933cfd4f09e28242c35cdbbf4d85b041ca43bc065d99a1cb4fdb2854bd718"
+    },
+    "seedPool500": {
+      "tx": "0x5bbecb4ac1753f56ad47d54981fde278b7560bd058a5ea6ac9573238d63b41d6"
+    },
+    "seedPool20000": {
+      "tx": "0x17d7282e113b461cd8e5f1080d6b3c0110ca7127606f78c21d108a838c80461e"
+    },
+    "requestSolvency": {
+      "tx": "0x4415683062aa1118bf6c2bf10721385aff0d2134344a539f89934762a8ecce58"
+    },
+    "finalizeSolvency": {
+      "solvent": true,
+      "tx": "0xf39b10ec51820ba1029f3822dd47d069e420ace1669d954a88ed5b97029cb3b5"
+    }
+  },
+  "smokePolicy1": {
+    "quoteId": 1,
+    "policyId": 1,
+    "premiumCusd": "2",
+    "coverCusd": "100",
+    "status": "Active",
+    "quoteTx": "0xd05aa2499ea97c1050ba6007b310b0e4deaa2b7a91c6ec6e4560736a8cd10ffc",
+    "buyOneTx": "0xb7e02ea70f49757cd6e402c8fa62d0fcb75b7fc1d4b9acde540a83b496526cb9",
+    "finalizeTx": "0x2129520f1ca22441faa81caf561657c0b5335113918f283e30a02f2ffadfa563"
+  },
+  "completedClaim1Policy3": {
+    "quoteId": 3,
+    "policyId": 3,
+    "claimId": 1,
+    "holder": "0xa0BA8eBa4E63Ca4DD7551cFC5991216b32AFC0A2",
+    "status": "Paid",
+    "approvals": 2,
+    "executed": true,
+    "quoteCreated": {
+      "block": 150599250,
+      "timestamp": "2026-12-25T20:29:52.000Z",
+      "tx": "0xc63590334a0786123e6f32c81418fc1e06c54dabea266ed853b9b4ddb934c7ec"
+    },
+    "policyBought": {
+      "block": 150599376,
+      "timestamp": "2026-12-25T20:30:49.000Z",
+      "tx": "0x33aee2b69240bc9376398d3ad654ad07242653c3bf1df0e064e795d37ad3aaef"
+    },
+    "policyActivated": {
+      "block": 150599409,
+      "timestamp": "2026-12-25T20:31:04.000Z",
+      "tx": "0xc127fa075ab7b363a0b0542c3255e06e6369ee02f5aa21f08ca45a3ac3fdb597"
+    },
+    "claimFiled": {
+      "block": 150599468,
+      "timestamp": "2026-12-25T20:31:31.000Z",
+      "tx": "0x6961f334bab96d45389bcbfc33739ef10f4c9b45cd1b3826e3febf47cdc67adf"
+    },
+    "jurorApproval1": {
+      "juror": "0x3626AF1d681225ddd0C876727F8fA9f3E10b1f31",
+      "approvals": 1,
+      "block": 150617649,
+      "timestamp": "2026-12-25T22:48:03.000Z",
+      "tx": "0x5432bcdd503a347fa95b3c8dfed38951e32732999eb4b1ccf5b00480357fb5d1"
+    },
+    "jurorApproval2AndPayout": {
+      "juror": "0x8d9D9c9fCEAE00858eC7DAB301f0102c7C33038e",
+      "approvals": 2,
+      "executed": true,
+      "block": 150617664,
+      "timestamp": "2026-12-25T22:48:10.000Z",
+      "tx": "0xd17fc189bc438d87905623d13158ca32f6028d39ebc16da0f8d715012fc2ef13"
+    }
+  }
+}

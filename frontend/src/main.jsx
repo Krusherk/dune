@@ -2,27 +2,55 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserProvider } from 'ethers'
 import './styles.css'
-import { Shell, Dashboard, GetCover, MyPolicy, Pool, Claim, How, Docs, usePool, RPC, short } from './app.jsx'
+import {
+  Shell, Dashboard, GetCover, MyPolicy, Pool, Claim, LiveProof, ClaimOneProofCard, How, Docs, usePool, RPC, short,
+} from './app.jsx'
+import { BSCSCAN_ADDR, BSCSCAN_TX, SOURCIFY_URL, V2_CONTRACTS, CLAIM_ONE_PROOF } from './proof.js'
 
 const HAS_PRIVY = Boolean(import.meta.env.VITE_PRIVY_APP_ID)
 const PrivyWallet = HAS_PRIVY ? lazy(() => import('./wallet.jsx')) : null
-const ROUTES = ['home', 'app', 'cover', 'policy', 'pool', 'claim', 'how', 'docs']
+const ROUTES = ['home', 'app', 'cover', 'policy', 'pool', 'claim', 'proof', 'how', 'docs']
 
 function routeFromHash() {
   const r = window.location.hash.replace('#/', '').replace('#', '')
   return ROUTES.includes(r) ? r : 'home'
 }
 
-const Chev = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-)
+const BrandIcon = ({ name }) => {
+  const props = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '1.8', 'aria-hidden': true }
+  switch (name) {
+    case 'Zama FHE':
+      return <svg {...props}><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8l-8 6h8" /></svg>
+    case 'BNB Chain':
+      return <svg {...props}><path d="M12 3 6 9l6 6 6-6-6-6Z" /><path d="m3 12 3 3-3 3m18-6-3 3 3 3M12 21l3-3-3-3-3 3 3 3Z" /></svg>
+    case 'Privy':
+      return <svg {...props}><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></svg>
+    case 'ERC-7984':
+      return <svg {...props}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+    case 'Confidential cUSD':
+      return <svg {...props}><circle cx="12" cy="12" r="9" /><path d="M12 7v10M15 9.5c0-1.1-1.3-2-3-2s-3 .9-3 2 1.3 2 3 2 3 .9 3 2-1.3 2-3 2-3-.9-3-2" /></svg>
+    default:
+      return <svg {...props}><path d="M12 3 4 7v5c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V7l-8-4Z" /><path d="m9 12 2 2 4-4" /></svg>
+  }
+}
+
+const TechIcon = ({ kind }) => {
+  const props = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '1.8', 'aria-hidden': true }
+  switch (kind) {
+    case 'lock': return <svg {...props}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+    case 'shield': return <svg {...props}><path d="M12 3 4 7v5c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V7l-8-4Z" /><path d="m9 12 2 2 4-4" /></svg>
+    case 'check': return <svg {...props}><circle cx="12" cy="12" r="9" /><path d="m9 12 2 2 4-4" /></svg>
+    case 'bolt': return <svg {...props}><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" /></svg>
+    case 'code': return <svg {...props}><path d="m8 9-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12" /></svg>
+    default: return <svg {...props}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18" /></svg>
+  }
+}
 
 function Home({ pool, err, loading, reload, go, getStarted }) {
   const [word, setWord] = useState(0)
   const [out, setOut] = useState(false)
   const [paused, setPaused] = useState(false)
   const [menu, setMenu] = useState(false)
-  const [section, setSection] = useState('Cover')
   const words = ['your answers', 'your income', 'your price']
   const scrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const solvent = err ? 'Unavailable' : !pool ? 'Reading…' : pool.known ? (pool.solvent ? 'Yes' : 'No') : 'Not checked'
@@ -30,23 +58,29 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
   useEffect(() => {
     const t = setInterval(() => {
       setOut(true)
-      setTimeout(() => { setWord(w => (w + 1) % words.length); setOut(false) }, 500)
+      setTimeout(() => { setWord(w => (w + 1) % words.length); setOut(false) }, 450)
     }, 2800)
     return () => clearInterval(t)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('in') }), { threshold: .12 })
+    const io = new IntersectionObserver(
+      es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('in') }),
+      { threshold: .1 },
+    )
     document.querySelectorAll('.mh .reveal').forEach(el => io.observe(el))
-    const onScroll = () => {
-      const y = window.scrollY
-      setSection(y < 700 ? 'Cover' : y < 2200 ? 'Use cases' : y < 3400 ? 'Technology' : 'FAQ')
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => { io.disconnect(); window.removeEventListener('scroll', onScroll) }
+    return () => io.disconnect()
   }, [])
 
-  const navItems = [['cover', 'Cover'], ['pool', 'Pool'], ['claim', 'Claims'], ['how', 'How'], ['docs', 'Docs']]
+  const navItems = [
+    ['cover', 'Cover'],
+    ['proof', 'Proof'],
+    ['pool', 'Pool'],
+    ['claim', 'Claims'],
+    ['docs', 'Docs'],
+  ]
+  const stackItems = ['Zama FHE', 'BNB Chain', 'Privy', 'ERC-7984', 'Confidential cUSD', 'CoverPool']
+
   return (
     <div className="mh">
       <header className="mh-header">
@@ -56,14 +90,10 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
           </button>
           <nav className="mh-nav" aria-label="Homepage">
             {navItems.map(([r, label]) => (
-              <button key={r} onClick={() => go(r)}>{label} <Chev /></button>
+              <button key={r} onClick={() => go(r)}>{label}</button>
             ))}
           </nav>
           <div className="mh-hright">
-            <button className="mh-iconbtn" aria-label="Search — jump to questions" onClick={() => scrollTo('mh-faq')}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
-            </button>
-            <span className="mh-en" aria-hidden="true">EN</span>
             <button className="mh-pill white" onClick={() => go('app')}>Explore app</button>
             <button className="mh-pill dark" onClick={getStarted}>Get started</button>
             <button className="mh-burger" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(m => !m)}>
@@ -73,7 +103,7 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
         </div>
         {menu && (
           <div className="mh-menu" role="menu" aria-label="Menu">
-            {[...navItems, ['app', 'Explore app'], ['policy', 'My policy']].map(([r, label]) => (
+            {[...navItems, ['app', 'Explore app'], ['policy', 'My policy'], ['how', 'How it works']].map(([r, label]) => (
               <button key={r} role="menuitem" onClick={() => { setMenu(false); go(r) }}>{label}</button>
             ))}
             <button role="menuitem" onClick={() => { setMenu(false); getStarted() }}>Get started</button>
@@ -84,45 +114,88 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
       <main className="mh-frame">
         <div className="mh-hero">
           <div className="mh-eyebrow"><span className="br">{'{'}</span> Confidential income cover <span className="br">{'}'}</span></div>
-          <h1>Cover, without telling<br />anyone <span className={`rot ${out ? 'out' : ''}`}>{words[word]}</span></h1>
-          <p className="mh-sub">Dune is confidential income cover for people who work for themselves, priced on encrypted answers.</p>
+          <h1>
+            Cover, without telling<br />
+            anyone{' '}
+            <span className="rot-dots" aria-hidden="true"><i /><i /><i /><i /></span>
+            <span className={`rot ${out ? 'out' : ''}`}>{words[word]}</span>
+          </h1>
+          <p className="mh-sub">
+            Dune is confidential income cover for people who work for themselves, priced on encrypted answers.
+          </p>
           <div className="mh-cta">
             <button className="mh-btn" onClick={getStarted}>Get cover</button>
-            <button className="mh-btn white" onClick={() => scrollTo('mh-how')}>How it works</button>
+            <button className="mh-btn white" onClick={() => go('proof')}>Inspect live proof</button>
           </div>
         </div>
 
         <div className="mh-stats">
-          {[['Premium', '2–8%'], ['Cover period', '30 days'], ['Signatures', '3'], ['Answers revealed', '0']].map(([label, value]) => (
-            <div className="mh-stat" key={label}><label>{label}</label><b>{value}</b><span className="arr" aria-hidden="true">↗</span></div>
+          {[
+            ['Premium', '2–8%', '30-day cover tier'],
+            ['Cover period', '30 days', 'Active on chain 97'],
+            ['Signatures', '1', 'Single-tx buy (v2)'],
+            ['Answers revealed', '0', 'Risk score un-decryptable'],
+          ].map(([label, value, sub]) => (
+            <div className="mh-stat" key={label}>
+              <label>{label}</label>
+              <b>{value}</b>
+              <small>{sub}</small>
+            </div>
           ))}
         </div>
 
         <div className="mh-marquee">
           <span className="lbl">Built with</span>
           <div className={`mh-track ${paused ? 'paused' : ''}`} aria-hidden="true">
-            {['Zama FHE', 'BNB Chain', 'Privy', 'ERC-7984', 'Confidential tokens', 'CoverPool',
-              'Zama FHE', 'BNB Chain', 'Privy', 'ERC-7984', 'Confidential tokens', 'CoverPool'].map((t, i) => <span key={i}>{t}</span>)}
+            {[...stackItems, ...stackItems].map((t, i) => (
+              <span className="mh-brand" key={i}><BrandIcon name={t} />{t}</span>
+            ))}
           </div>
-          <button className="mh-pause" aria-label={paused ? 'Play marquee' : 'Pause marquee'} aria-pressed={paused}
-            onClick={() => setPaused(p => !p)}>{paused ? '▶' : '❚❚'}</button>
+          <div className="mh-pause-wrap">
+            <button
+              className="mh-pause"
+              aria-label={paused ? 'Play marquee' : 'Pause marquee'}
+              aria-pressed={paused}
+              onClick={() => setPaused(p => !p)}
+            >
+              {paused ? '▶' : '❚❚'}
+            </button>
+          </div>
         </div>
 
         <section className="mh-section reveal" id="mh-how">
-          <div className="mh-eyebrow"><span className="br">{'{'}</span> Use cases <span className="br">{'}'}</span></div>
-          <div className="mh-shead">
+          <div className="mh-shead-stack">
+            <div className="mh-eyebrow"><span className="br">{'{'}</span> Use cases <span className="br">{'}'}</span></div>
             <h2>Work stops. Cover pays.</h2>
-            <p className="mh-lead">Freelance, contract or app work — if your income depends on you showing up, Dune covers the month you can’t, without asking you to explain yourself.</p>
+            <p className="mh-lead">
+              Freelance, contract, or independent work — when your income depends on you showing up, Dune covers the month you cannot work without making you expose private data on-chain.
+            </p>
+            <div className="mh-section-action">
+              <button className="mh-pill" onClick={() => go('cover')}>Start a quote</button>
+              <button className="mh-pill" onClick={() => go('how')}>How it works</button>
+            </div>
           </div>
           <div className="mh-cards">
             {[
-              ['Encrypted answers', '5', 'Answer in private', 'Five banded answers, encrypted on your device. The contract prices the ciphertext, never the answers.'],
-              ['Encrypted premium', '••••', 'Only you see the price', 'Your premium is encrypted too. One free signature decrypts it for you, and nobody else.'],
-              ['Full cover payout', '100%', 'Claim without exposing', 'A jury checks the trigger happened. They never see your answers or your amounts.'],
-            ].map(([label, num, title, text]) => (
+              ['ENCRYPTED ANSWERS', '5 bands', 'Zero ACL', 'Answer in private', 'Five banded questions are encrypted in your browser. CoverPool computes a risk score nobody can decrypt.', 'cover'],
+              ['ENCRYPTED PREMIUM', '2–8%', 'Holder only', 'Only you see the price', 'Your premium is computed on ciphertext. One free wallet signature decrypts it for you and nobody else.', 'policy'],
+              ['CONFIDENTIAL PAYOUT', '2 of 3', 'ERC-7984', 'Claim without exposing', 'A jury checks the trigger happened without ever seeing your answers, risk score, cover, or payout.', 'proof'],
+            ].map(([label, num, tag, title, text, route]) => (
               <article className="mh-card" key={title}>
-                <div className="mh-cardtop"><span className="mh-cardlabel">{label}</span><span className="mh-cardnum">{num}</span></div>
-                <div className="mh-cardbody"><h3>{title}</h3><p>{text}</p></div>
+                <div className="mh-card-visual">
+                  <div className="mh-card-head">
+                    <span className="mh-cardlabel">{label}</span>
+                    <button className="mh-card-arrow" onClick={() => go(route)} aria-label={`Open ${title}`}>↗</button>
+                  </div>
+                  <div className="mh-card-art">
+                    <span className="mh-card-art-num">{num}</span>
+                    <span className="mh-card-art-tag">{tag}</span>
+                  </div>
+                </div>
+                <div className="mh-cardbody">
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </div>
               </article>
             ))}
           </div>
@@ -130,40 +203,86 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
 
         <section className="mh-counter reveal" aria-label="Live pool numbers">
           <div className="mh-num">{err ? '—' : pool ? pool.policies : '…'}</div>
-          <p>{err
-            ? <>Pool data temporarily unavailable. <button className="mh-retry" onClick={reload} disabled={loading}>{loading ? 'Retrying…' : 'Try again'}</button></>
-            : <>Policies created on-chain · {pool ? pool.quotes : '…'} quotes priced · {pool ? pool.claims : '…'} claims filed · Pool solvent: {solvent}. Answers revealed to price a policy: 0 — that number does not move.</>}</p>
-          <button className="mh-textlink" onClick={() => go('pool')}>Check the pool →</button>
+          <p>
+            {err
+              ? <>Pool data temporarily unavailable. <button className="mh-retry" onClick={reload} disabled={loading}>{loading ? 'Retrying…' : 'Try again'}</button></>
+              : <>Policies created on-chain · {pool ? pool.quotes : '…'} quotes priced · {pool ? pool.claims : '…'} claim filed &amp; paid · Pool solvent: <strong>{solvent}</strong>. Answers revealed to price a policy: 0.</>}
+          </p>
+          <div className="mh-section-action">
+            <button className="mh-textlink" onClick={() => go('pool')}>Check the pool →</button>
+            <button className="mh-textlink" onClick={() => go('proof')}>Inspect Claim #1 →</button>
+          </div>
         </section>
 
-        <section className="mh-section reveal" aria-label="Proof">
-          <div className="mh-eyebrow"><span className="br">{'{'}</span> Proof <span className="br">{'}'}</span></div>
-          <div className="mh-shead">
+        <section className="mh-section reveal" id="mh-proof" aria-label="Live proof">
+          <div className="mh-shead-stack">
+            <div className="mh-eyebrow"><span className="br">{'{'}</span> Live on-chain proof <span className="br">{'}'}</span></div>
             <h2>Live, not a mockup.</h2>
-            <p className="mh-lead">CoverPool is deployed on BNB testnet and source-verified. The pool was seeded with 20,000 test cUSD on top of the first 500, and solvency is a fresh on-chain proof — currently {solvent}.</p>
+            <p className="mh-lead">
+              CoverPool v2 is deployed on BNB Smart Chain testnet and exact-match verified on Sourcify. Inspect every transaction from Quote #3 through Claim #1 payout with zero wallet connection.
+            </p>
+            <div className="mh-section-action">
+              <button className="mh-pill" onClick={() => go('proof')}>Open full proof view</button>
+              <a className="mh-pill" href={SOURCIFY_URL} target="_blank" rel="noreferrer">Sourcify exact match ↗</a>
+            </div>
           </div>
+
           <div className="mh-tech">
-            <div className="mh-t"><label>Contract</label><b>0x505c…aa05c</b><p><a href="https://testnet.bscscan.com/address/0x505c12C3140202C8B9362a22C7D19eDF604aa05c" target="_blank" rel="noreferrer">CoverPool on BscScan ↗</a></p></div>
-            <div className="mh-t"><label>Source</label><b>Verified</b><p><a href="https://sourcify.dev/#/lookup/0x505c12C3140202C8B9362a22C7D19eDF604aa05c" target="_blank" rel="noreferrer">Exact-match source on Sourcify ↗</a></p></div>
-            <div className="mh-t"><label>Live smoke</label><b>2 cUSD</b><p>100 cover priced at 2 cUSD premium, bought in one transaction, policy Active.</p></div>
-            <div className="mh-t"><label>Pool seed</label><b>20,500</b><p>Test cUSD seeded so a max 5,000 cover is a quarter of reserves.</p></div>
+            <div className="mh-t">
+              <div className="mh-t-top"><label>Contract v2</label><span className="mh-t-icon"><TechIcon kind="code" /></span></div>
+              <div className="mh-t-mid">
+                <b>0x505c…aa05c</b>
+                <p><a href={BSCSCAN_ADDR(V2_CONTRACTS.coverPool)} target="_blank" rel="noreferrer">CoverPool on BscScan ↗</a></p>
+              </div>
+            </div>
+            <div className="mh-t">
+              <div className="mh-t-top"><label>Source</label><span className="mh-t-icon"><TechIcon kind="check" /></span></div>
+              <div className="mh-t-mid">
+                <b>Verified</b>
+                <p><a href={SOURCIFY_URL} target="_blank" rel="noreferrer">Exact-match on Sourcify ↗</a></p>
+              </div>
+            </div>
+            <div className="mh-t">
+              <div className="mh-t-top"><label>Claim #1</label><span className="mh-t-icon"><TechIcon kind="shield" /></span></div>
+              <div className="mh-t-mid">
+                <b>Paid (2/3)</b>
+                <p><a href={BSCSCAN_TX(CLAIM_ONE_PROOF.steps[5].tx)} target="_blank" rel="noreferrer">Payout tx on BscScan ↗</a></p>
+              </div>
+            </div>
+            <div className="mh-t">
+              <div className="mh-t-top"><label>Pool seed</label><span className="mh-t-icon"><TechIcon kind="vault" /></span></div>
+              <div className="mh-t-mid">
+                <b>20,500 cUSD</b>
+                <p>Solvent proof: <strong>{solvent}</strong>. Max cover (5,000) is under 25% of reserves.</p>
+              </div>
+            </div>
           </div>
+
+          <ClaimOneProofCard compact go={go} />
         </section>
 
         <section className="mh-section reveal">
-          <div className="mh-eyebrow"><span className="br">{'{'}</span> Technology <span className="br">{'}'}</span></div>
-          <div className="mh-shead">
+          <div className="mh-shead-stack">
+            <div className="mh-eyebrow"><span className="br">{'{'}</span> Technology <span className="br">{'}'}</span></div>
             <h2>Private by construction.</h2>
-            <p className="mh-lead">Risk is scored under encryption, payments move as confidential tokens, and solvency is one public boolean.</p>
+            <p className="mh-lead">
+              Risk is scored under encryption with zero ACL grants, payments guard against silent ERC-7984 zero-transfers, and solvency reveals one public boolean.
+            </p>
+            <div className="mh-section-action">
+              <button className="mh-pill" onClick={() => go('docs')}>Read documentation</button>
+            </div>
           </div>
           <div className="mh-tech">
             {[
-              ['Encryption', 'FHE', 'Answers are scored with Zama fully homomorphic encryption.'],
-              ['Payments', 'cUSD', 'Premiums and payouts move as confidential ERC-7984 tokens.'],
-              ['Solvency', 'Yes / No', 'Anyone can check the pool can pay. Nothing more is public.'],
-              ['Checkout', '3 signs', 'Quote, decrypt your price, one buy transaction.'],
-            ].map(([label, value, text]) => (
-              <div className="mh-t" key={label}><label>{label}</label><b>{value}</b><p>{text}</p></div>
+              ['Encryption', 'lock', 'Zero-ACL Score', 'Answers are scored under Zama FHE. No ACL grant is ever issued on the risk score handle — nobody can decrypt it.'],
+              ['ERC-7984 Guard', 'shield', 'Paid-in-full Proof', 'Confidential transfers clamp to zero instead of reverting; finalizeBuy verifies a KMS proof and auto-refunds short pays.'],
+              ['Solvency', 'check', 'One Boolean', 'Anyone can trigger an encrypted comparison of reserves vs liabilities and verify the single SOLVENT bit on-chain.'],
+              ['Checkout v2', 'bolt', '1-Tx Buy', 'One buyer transaction via confidentialTransferAndCall; relayer loads free test cUSD and activates the policy.'],
+            ].map(([label, icon, value, text]) => (
+              <div className="mh-t" key={label}>
+                <div className="mh-t-top"><label>{label}</label><span className="mh-t-icon"><TechIcon kind={icon} /></span></div>
+                <div className="mh-t-mid"><b>{value}</b><p>{text}</p></div>
+              </div>
             ))}
           </div>
         </section>
@@ -174,10 +293,10 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
             <h2>Dune, in brief.</h2>
           </div>
           <div>
-            <details open><summary>Who can see my answers?</summary><p>Nobody. They are encrypted on your device and scored under encryption.</p></details>
-            <details><summary>Who can see what I paid?</summary><p>Only your wallet can decrypt your premium.</p></details>
-            <details><summary>How does a claim work?</summary><p>The jury verifies work stopped. Approved claims pay the full cover.</p></details>
-            <details><summary>Is this real money?</summary><p>No. Dune runs on BNB testnet with test dollars. It is a mutual cover pool demo, not a licensed insurer.</p></details>
+            <details open><summary>Who can see my answers or risk score?</summary><p>Nobody. Your answers are encrypted in the browser, and CoverPool never grants decryption ACL on the computed risk score handle.</p></details>
+            <details><summary>Who can see what I paid?</summary><p>Only your wallet can decrypt your premium and cover amount. On-chain observers see policy existence and status, never amounts.</p></details>
+            <details><summary>How does a claim work?</summary><p>The holder files a claim on an active policy. Two of three jurors approve the trigger event without seeing amounts, and the encrypted cover pays automatically in the second approval tx.</p></details>
+            <details><summary>Do I need real money or mainnet BNB?</summary><p>No. Dune runs on BNB Smart Chain testnet with free test cUSD. If your connected wallet is low on tBNB gas, the app offers an inline test-gas drip button.</p></details>
           </div>
         </section>
 
@@ -186,7 +305,7 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
           <h2>Cover that never asks you to explain yourself.</h2>
           <div className="mh-cta">
             <button className="mh-btn" onClick={getStarted}>Get started</button>
-            <button className="mh-btn white" onClick={() => go('how')}>How it works ↗</button>
+            <button className="mh-btn white" onClick={() => go('proof')}>Inspect Claim #1 ↗</button>
           </div>
         </section>
 
@@ -195,7 +314,7 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
             <button className="mh-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Dune home">
               <img className="mh-mark" src="/logo.svg" alt="" aria-hidden="true" />DUNE
             </button>
-            <p className="mh-note">Confidential income cover. Testnet only — no real money.</p>
+            <p className="mh-note">Confidential income cover for people who work for themselves. Testnet only — no real money.</p>
           </div>
           <div><h4>Cover</h4>
             <button onClick={() => go('cover')}>Get cover</button>
@@ -203,22 +322,19 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
             <button onClick={() => go('claim')}>Claim</button></div>
           <div><h4>Pool</h4>
             <button onClick={() => go('pool')}>Solvency</button>
-            <button onClick={() => scrollTo('mh-how')}>Technology</button></div>
+            <button onClick={() => go('proof')}>Live proof</button>
+            <button onClick={() => scrollTo('mh-how')}>Use cases</button></div>
           <div><h4>Build</h4>
             <a href="https://github.com/Krusherk/dune" target="_blank" rel="noreferrer">GitHub</a>
-            <a href="https://testnet.bscscan.com/address/0x505c12C3140202C8B9362a22C7D19eDF604aa05c" target="_blank" rel="noreferrer">Contract</a>
-            <button onClick={() => go('docs')}>Docs</button>
-            <a href="https://github.com/Krusherk/dune#readme" target="_blank" rel="noreferrer">README</a></div>
+            <a href={BSCSCAN_ADDR(V2_CONTRACTS.coverPool)} target="_blank" rel="noreferrer">Contract</a>
+            <a href={SOURCIFY_URL} target="_blank" rel="noreferrer">Sourcify</a>
+            <button onClick={() => go('docs')}>Docs</button></div>
           <div><h4>Resources</h4>
             <button onClick={() => go('how')}>How it works</button>
             <button onClick={() => scrollTo('mh-faq')}>FAQ</button></div>
         </footer>
         <div className="mh-legal"><span>© 2026 Dune</span><span>BNB Testnet · Zama FHE · ERC-7984</span></div>
       </main>
-
-      <button className="mh-floatpill" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top">
-        <span className="ring" aria-hidden="true" /><span>{section}</span><span aria-hidden="true">↑</span>
-      </button>
     </div>
   )
 }
@@ -239,7 +355,6 @@ function App() {
     msgTimer.current = setTimeout(() => setWalletMsg(''), 6000)
   }
 
-  // Pool counts/solvency must not go stale after quote/buy/claim in-session.
   useEffect(() => { reload() }, [route]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -265,7 +380,6 @@ function App() {
 
   const go = r => { window.location.hash = `/${r}` }
 
-  // Homepage entry: Get started logs in (Privy) then lands in the app.
   function getStarted() {
     if (account) { go('app'); return }
     pendingStart.current = true
@@ -286,24 +400,22 @@ function App() {
       return
     }
     if (!window.ethereum) {
-      flash('No wallet found in this browser. Install MetaMask or Trust Wallet to quote, buy or claim — browsing and pool checks work without one.')
+      flash('No browser wallet found. Open Dune in a wallet browser or install MetaMask.')
       return
     }
     try {
       const provider = new BrowserProvider(window.ethereum)
-      const accounts = await provider.send('eth_requestAccounts', [])
-      try {
-        await provider.send('wallet_switchEthereumChain', [{ chainId: '0x61' }])
-      } catch {
+      await provider.send('eth_requestAccounts', [])
+      try { await provider.send('wallet_switchEthereumChain', [{ chainId: '0x61' }]) } catch {
         await provider.send('wallet_addEthereumChain', [{
           chainId: '0x61', chainName: 'BNB Smart Chain Testnet',
           nativeCurrency: { name: 'tBNB', symbol: 'tBNB', decimals: 18 },
           rpcUrls: [RPC], blockExplorerUrls: ['https://testnet.bscscan.com'],
         }])
       }
-      signerRef.current = await provider.getSigner()
-      setAccount(accounts[0])
-      flash('Connected on BNB Smart Chain testnet.')
+      const signer = await provider.getSigner()
+      signerRef.current = signer
+      setAccount(await signer.getAddress())
     } catch (e) {
       flash(/rejected/i.test(e?.message || '')
         ? 'You cancelled the connection. Nothing was shared — connect whenever you are ready.'
@@ -331,6 +443,7 @@ function App() {
       {route === 'policy' && <MyPolicy account={account} connect={connect} signerRef={signerRef} go={go} route={route} />}
       {route === 'pool' && <Pool pool={pool} err={err} loading={loading} reload={reload} account={account} connect={connect} signerRef={signerRef} go={go} route={route} />}
       {route === 'claim' && <Claim account={account} connect={connect} signerRef={signerRef} go={go} route={route} />}
+      {route === 'proof' && <LiveProof pool={pool} err={err} go={go} route={route} />}
       {route === 'how' && <How go={go} route={route} />}
       {route === 'docs' && <Docs go={go} route={route} />}
     </Shell>

@@ -1,4 +1,6 @@
 {
+  "legacyVersion": 1,
+  "note": "Legacy v1 CoverPool (0x4500F031...Fe94) browser proof. Active Sourcify-verified v2 deployment (0x505c12C3...aa05c) proofs are in deployments/v2-proof.json.",
   "startedAt": "2026-12-23T08:08:55.585Z",
   "chainId": 97,
   "coverPool": "0x4500F031E1c6f9e8979d60bCd851be14C3d8Fe94",
@@ -25,7 +27,7 @@
     "server": "listening 127.0.0.1:4179",
     "balance": "juror2 0x8d9D9c9fCEAE00858eC7DAB301f0102c7C33038e 0.0044451106 tBNB",
     "topup": "juror2 +0.001 tBNB 0x1fc7423ef5df71d2dcb426c371b3ce9f0eaf7588fda45b353f8375a948ced6de",
-    "home-pool-note": "Live pool: solvent, proven on-chain \u00b7 2 policies \u00b7 4 quotes priced",
+    "home-pool-note": "Live pool: solvent, proven on-chain · 2 policies · 4 quotes priced",
     "screenshot": "11-pool",
     "connect": "user connected in UI",
     "wizard": "answers [1,1,0,0,0], cover 100 selected in UI",
@@ -37,7 +39,7 @@
     "wallet": "switched to user 0x70eb18187F6A42375571e01672e64Af86653FE3C",
     "juror-approve": "juror2 approved via UI (2/2)",
     "payout-decrypt": "payout 100 cUSD decrypted in UI",
-    "pool-page": "dune | Home | Get cover | My policy | Pool | Claim | How it works | 0x70eb\u2026FE3C | THE POOL | CAN THE POOL PAY? | One mutual pool holds every premium. Solvency is proven on encrypted totals and reveals exactly one bit: yes or no. | Pool status | Live \u00b7 BNB testnet | SOLVENT | The pool proved it can cover every active policy."
+    "pool-page": "dune | Home | Get cover | My policy | Pool | Claim | How it works | 0x70eb…FE3C | THE POOL | CAN THE POOL PAY? | One mutual pool holds every premium. Solvency is proven on encrypted totals and reveals exactly one bit: yes or no. | Pool status | Live · BNB testnet | SOLVENT | The pool proved it can cover every active policy."
   },
   "txs": [
     {
@@ -204,13 +206,13 @@
   "finishedAt": "2026-12-23T08:12:27.557Z",
   "pass": true,
   "bugsFixed": [
-    "POLICY_STATUS labels mismatched contract enum (ClaimPending showed as Void, Void as Expired) \u2014 fixed in frontend/src/app.jsx",
-    "My policy page did not auto-look-up known policy number \u2014 auto-lookup on mount added",
-    "Encryption-service HTTP errors surfaced raw \u2014 friendlyError now plain-words them",
-    "Pool counts/solvency went stale after in-session quote/buy/claim \u2014 reload on route change; verified live counts 3 policies / 5 quotes / 2 claims after fix (11-pool.png re-shot)"
+    "POLICY_STATUS labels mismatched contract enum (ClaimPending showed as Void, Void as Expired) — fixed in frontend/src/app.jsx",
+    "My policy page did not auto-look-up known policy number — auto-lookup on mount added",
+    "Encryption-service HTTP errors surfaced raw — friendlyError now plain-words them",
+    "Pool counts/solvency went stale after in-session quote/buy/claim — reload on route change; verified live counts 3 policies / 5 quotes / 2 claims after fix (11-pool.png re-shot)"
   ],
   "earlierAttempts": [
-    "Run 1: quote encryption failed \u2014 harness proxy allowlist missed Zama S3 public-key bucket (403); allowlisted, UI error copy fixed",
+    "Run 1: quote encryption failed — harness proxy allowlist missed Zama S3 public-key bucket (403); allowlisted, UI error copy fixed",
     "Runs 2-4: flow worked onchain (quotes 2-4, policy 2 Active) but harness text waits/parsers missed CSS-uppercased text and My-policy needed a Look up click; harness + UI fixed, then clean pass run recorded here"
   ]
 }

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { BrowserProvider, Contract, JsonRpcProvider, formatUnits } from 'ethers'
+import { BrowserProvider, Contract, JsonRpcProvider, formatEther, formatUnits } from 'ethers'
+import { BSCSCAN_ADDR, BSCSCAN_TX, BNB_FAUCET_URL, CLAIM_ONE_PROOF, POOL_PROOF_TXS, SOURCIFY_URL, V2_CONTRACTS } from './proof.js'
 
 export const POOL = '0x505c12C3140202C8B9362a22C7D19eDF604aa05c'
 export const TOKEN = '0xbD875FBC6048461f703691793049Da082CeF9e78'
@@ -136,9 +137,175 @@ export function Status({ msg, tone }) {
 
 
 
+
+export function GasBanner({ account }) {
+  const [bal, setBal] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [resMsg, setResMsg] = useState('')
+  const [txHash, setTxHash] = useState('')
+
+  const checkBal = async addr => {
+    if (!addr) { setBal(null); return }
+    try {
+      const b = await new JsonRpcProvider(RPC, 97).getBalance(addr)
+      setBal(Number(formatEther(b)))
+    } catch {
+      setBal(null)
+    }
+  }
+
+  useEffect(() => {
+    setResMsg(''); setTxHash('')
+    checkBal(account)
+  }, [account])
+
+  if (!account || bal === null || bal >= 0.002) return null
+
+  async function requestGas() {
+    setBusy(true); setResMsg(''); setTxHash('')
+    try {
+      const res = await fetch('/api/faucet', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ address: account }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (data.funded) {
+        setTxHash(data.tx || '')
+        setResMsg(`Sent ${data.amount || '0.0025'} tBNB test gas. Refreshing balance…`)
+        await checkBal(account)
+      } else if (data.alreadyFunded) {
+        setResMsg(`Your wallet already has ${data.balance} tBNB.`)
+        await checkBal(account)
+      } else {
+        setResMsg(data.error || 'Could not drip test gas right now. Use the BNB Chain testnet faucet link below.')
+      }
+    } catch {
+      setResMsg('Could not reach the gas faucet endpoint. Use the BNB Chain testnet faucet link below.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function copyAddr() {
+    try { await navigator.clipboard.writeText(account) } catch {
+      const t = document.createElement('textarea'); t.value = account; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove()
+    }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <section className="gas-banner" aria-label="Testnet gas check">
+      <div className="gas-banner-top">
+        <div>
+          <h3>Your wallet needs a little tBNB for gas</h3>
+          <p>
+            Quote and buy transactions run on BNB Smart Chain testnet (chain 97). Grab a free 0.0025 tBNB test-gas drip below, or top up directly from the BNB Chain faucet.
+          </p>
+        </div>
+        <span className="gas-bal-pill">{bal.toFixed(4)} tBNB</span>
+      </div>
+      <div className="gas-actions">
+        <Btn onClick={requestGas} busy={busy}>{busy ? 'Sending test gas…' : 'Get test gas (tBNB)'}</Btn>
+        <Btn kind="second" onClick={copyAddr}>{copied ? 'Address copied ✓' : 'Copy address'}</Btn>
+        <a className="btn btn-second" href={BNB_FAUCET_URL} target="_blank" rel="noreferrer">BNB testnet faucet ↗</a>
+      </div>
+      {resMsg && (
+        <p className="gas-msg" role="status">
+          {resMsg}{' '}
+          {txHash && <a href={BSCSCAN_TX(txHash)} target="_blank" rel="noreferrer">View tx on BscScan ↗</a>}
+        </p>
+      )}
+    </section>
+  )
+}
+
+export function ClaimOneProofCard({ compact, go }) {
+  return (
+    <div className="proof-card" aria-label="Verified Claim 1 on Policy 3">
+      <div className="proof-summary">
+        <div className="proof-kpi ok"><label>Claim #1 / Policy #3</label><b>Paid</b></div>
+        <div className="proof-kpi"><label>Jury quorum</label><b>2 of 3 approved</b></div>
+        <div className="proof-kpi"><label>Risk score ACL</label><b>Nobody (0 grants)</b></div>
+        <div className="proof-kpi ok"><label>Pool solvency</label><b>SOLVENT = Yes</b></div>
+      </div>
+      <ol className="proof-steps">
+        {CLAIM_ONE_PROOF.steps.map(s => (
+          <li className="proof-step" key={s.step}>
+            <span className="proof-step-num">{s.step}</span>
+            <div className="proof-step-body">
+              <b>{s.label}</b>
+              <span>{s.detail}</span>
+            </div>
+            <div className="proof-step-meta">
+              <small>Block {s.block.toLocaleString()}</small>
+              <a className="tx-pill" href={BSCSCAN_TX(s.tx)} target="_blank" rel="noreferrer">
+                {s.tx.slice(0, 8)}…{s.tx.slice(-4)} ↗
+              </a>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {compact && go && (
+        <div className="btnrow">
+          <Btn kind="second" onClick={() => go('proof')}>Open full proof view</Btn>
+          <a className="btn btn-second" href={SOURCIFY_URL} target="_blank" rel="noreferrer">Verify source on Sourcify ↗</a>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function LiveProof({ pool, err, go, route }) {
+  const solvent = err ? 'Unavailable' : !pool ? 'Reading…' : pool.known ? (pool.solvent ? 'Yes' : 'No') : 'Not checked'
+  return (
+    <>
+      <PageHead
+        kicker="Live on-chain proof"
+        title="Completed Claim #1 on CoverPool v2."
+        lede="Read-only verification with zero wallet connection and zero gas. Every link below opens the real BSC testnet (chain 97) transaction on BscScan."
+      />
+      <div className="app-shell">
+        <AppNav route={route} go={go} />
+        <ClaimOneProofCard go={go} />
+
+        <section className="surface" style={{ marginTop: 16 }} aria-label="Contract and solvency proofs">
+          <h2>Contract, reserve, and solvency proofs</h2>
+          <p>
+            CoverPool v2 (<code>{V2_CONTRACTS.coverPool}</code>) is Sourcify exact-match verified. Current on-chain solvency check: <strong>{solvent}</strong>.
+          </p>
+          <ol className="proof-steps">
+            {POOL_PROOF_TXS.map((item, idx) => (
+              <li className="proof-step" key={item.tx}>
+                <span className="proof-step-num">0{idx + 1}</span>
+                <div className="proof-step-body">
+                  <b>{item.label}</b>
+                  <span>{item.note}</span>
+                </div>
+                <div className="proof-step-meta">
+                  <a className="tx-pill" href={BSCSCAN_TX(item.tx)} target="_blank" rel="noreferrer">
+                    {item.tx.slice(0, 8)}…{item.tx.slice(-4)} ↗
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="btnrow">
+            <a className="btn" href={SOURCIFY_URL} target="_blank" rel="noreferrer">Sourcify exact match ↗</a>
+            <a className="btn btn-second" href={BSCSCAN_ADDR(V2_CONTRACTS.coverPool)} target="_blank" rel="noreferrer">CoverPool on BscScan ↗</a>
+            <Btn kind="second" onClick={() => go('cover')}>Try Get Cover yourself</Btn>
+          </div>
+        </section>
+      </div>
+    </>
+  )
+}
+
 const NAV = [
   ['app', 'Home'], ['cover', 'Get cover'], ['policy', 'My policy'],
-  ['pool', 'Pool'], ['claim', 'Claim'], ['how', 'How'], ['docs', 'Docs'],
+  ['pool', 'Pool'], ['claim', 'Claim'], ['proof', 'Proof'], ['docs', 'Docs'],
 ]
 const BOTTOM = [['app', 'Home'], ['cover', 'Get cover'], ['policy', 'Policy'], ['pool', 'Pool']]
 
@@ -161,7 +328,7 @@ export function Shell({ route, go, account, connect, walletMsg, connectButton, c
         <nav className="appnav" aria-label="Primary">
           {NAV.map(([r, label]) => (
             <button key={r} className={route === r ? 'on' : ''} aria-current={route === r ? 'page' : undefined}
-              onClick={() => nav(r)}>{label === 'Home' ? 'Dashboard' : label}{['cover','policy','claim'].includes(r) && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>}</button>
+              onClick={() => nav(r)}>{label === 'Home' ? 'Dashboard' : label}</button>
           ))}
         </nav>
         <div className="appbar-actions">
@@ -176,7 +343,7 @@ export function Shell({ route, go, account, connect, walletMsg, connectButton, c
       <main className="shell-main">{children}</main>
       {menu && (
         <div className="menu-sheet" role="menu" aria-label="Menu">
-          {[...NAV, ['home', 'About Dune']].map(([r, label]) => (
+          {[...NAV, ['how', 'How it works'], ['home', 'About Dune']].map(([r, label]) => (
             <button key={r} role="menuitem" className={route === r ? 'on' : ''} onClick={() => nav(r)}>{label === 'Home' ? 'Dashboard' : label}</button>
           ))}
           <button role="menuitem" onClick={() => setMenu(false)}>Close</button>
@@ -187,7 +354,7 @@ export function Shell({ route, go, account, connect, walletMsg, connectButton, c
           <button key={r} className={route === r ? 'on' : ''} aria-current={route === r ? 'page' : undefined}
             onClick={() => nav(r)}>{label}</button>
         ))}
-        <button className={menu || route === 'claim' || route === 'how' || route === 'docs' ? 'on' : ''} aria-expanded={menu}
+        <button className={menu || route === 'claim' || route === 'proof' || route === 'how' || route === 'docs' ? 'on' : ''} aria-expanded={menu}
           onClick={() => setMenu(m => !m)}>More</button>
       </nav>
       <footer className="app-footer"><span>© 2026 Dune · Testnet only</span><span>BNB Testnet · Zama FHE · ERC-7984</span></footer>
@@ -257,6 +424,7 @@ export function Dashboard({ pool, err, loading, reload, go, account, connect, ro
   ]
   return (
     <>
+      <GasBanner account={account} />
       <div className="app-hero">
         <span className="app-chip">New on Dune</span>
         <h1>Confidential Cover</h1>
@@ -467,6 +635,7 @@ export function GetCover({ account, connect, signerRef, go, route, pool }) {
       <div className="app-shell">
         <AppNav route={route} go={go} />
       <div className="form-column">
+        <GasBanner account={account} />
         {phase === 'form' && (
           <section className="surface form-card" aria-label="Quote form">
             <div className="progress-head">
@@ -698,6 +867,7 @@ export function Pool({ pool, err, loading, reload, account, connect, signerRef, 
   }
   return (
     <>
+      <GasBanner account={account} />
       <PageHead kicker="The pool" title="Can the pool pay?"
         lede="One mutual pool holds every premium. Solvency is proven on encrypted totals and reveals exactly one bit: yes or no." />
       <div className="app-shell">
@@ -795,6 +965,7 @@ export function Claim({ account, connect, signerRef, go, route }) {
 
   return (
     <>
+      <GasBanner account={account} />
       <PageHead kicker="Claim" title="Claim without exposing your cover."
         lede="A 2-of-3 jury approves the trigger without seeing any amounts. The payout stays encrypted; only you can decrypt it." />
       <div className="app-shell">
@@ -849,6 +1020,14 @@ export function Claim({ account, connect, signerRef, go, route }) {
             </div>
           )}
           <Status msg={msg} />
+        </section>
+        <section className="surface" aria-label="See a completed claim">
+          <div className="kicker">Read-only live example · zero gas</div>
+          <h2 className="question" style={{ marginTop: 8 }}>See a completed claim (Claim #1 / Policy #3)</h2>
+          <p className="hint">
+            Because new test claims wait for team-held jury wallets, you can inspect the full completed lifecycle of Claim #1 right here — filed, approved by 2 of 3 jurors, and paid on BSC testnet.
+          </p>
+          <ClaimOneProofCard go={go} />
         </section>
         <p className="fineprint">Demo honesty: the jury is three wallets we control and the trigger check is mocked.
           Payout privacy, eligibility maths and the zero-pay path are enforced by the contract itself.</p>
@@ -973,6 +1152,7 @@ export function Docs({ go, route }) {
             </ol>
             <div className="btnrow">
               <Btn onClick={() => go('cover')}>Start the quickstart</Btn>
+              <Btn kind="second" onClick={() => go('proof')}>Inspect Claim #1 proof</Btn>
               <Btn kind="second" onClick={() => go('pool')}>Check the pool</Btn>
             </div>
             <p className="hint">If a step stalls, check tBNB first. Reload and check My policy before retrying a buy.</p>
@@ -1123,9 +1303,17 @@ export function Docs({ go, route }) {
           </DocSection>
 
           <DocSection id="repo" label="09 · Source" title="Repo and deeper notes">
+            <div className="doc-api" style={{ marginBottom: 20 }}>
+              <article>
+                <div><span>POST</span><code>/api/faucet</code></div>
+                <p>Sends 0.0025 tBNB test gas to a connected wallet when its BSC testnet balance is under 0.002 tBNB. Rate-limited per address and IP, with graceful fallback to the BNB Chain testnet faucet.</p>
+                <code className="doc-body">{'{ "address": "0x..." }'}</code>
+              </article>
+            </div>
             <div className="doc-links">
               {[
                 ['GitHub repo', 'Code, contracts, tests and deployments', 'https://github.com/Krusherk/dune'],
+                ['Verified v2 proofs (JSON)', 'All BSC testnet tx hashes for v2 deploy, Policy #3, Claim #1, and solvency', 'https://github.com/Krusherk/dune/blob/main/deployments/v2-proof.json'],
                 ['Full README', 'Story, walkthrough, proof and run instructions', 'https://github.com/Krusherk/dune#readme'],
                 ['Architecture', 'Contract, token, attestor, jury and relayer', 'https://github.com/Krusherk/dune/blob/main/docs/ARCHITECTURE.md'],
                 ['Frontend integration', 'Browser encryption, decryption and wallet flow', 'https://github.com/Krusherk/dune/blob/main/docs/FRONTEND_INTEGRATION.md'],

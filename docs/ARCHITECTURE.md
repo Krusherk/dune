@@ -1,100 +1,58 @@
-# Dune — architecture (backend)
+# Dune — Architecture
 
-Name **Dune** (locked by Jake, 22 Dec 2026 — plain Dune, no variant). Cover type default:
-**gig income interruption** for gig workers / freelancers. Both are one-line
-changes (copy + constants), not architecture.
+**Name:** Dune (plain, no variant).
+**Product:** Confidential mutual income-interruption cover for people who work for themselves (freelancers, independent contractors, developers, designers, creators, couriers, tutors).
+**Active deployment (v2):** `0x505c12C3140202C8B9362a22C7D19eDF604aa05c` on BNB Smart Chain testnet (chain 97), Sourcify exact-match verified.
 
 ## One line
 
 Get an insurance price without telling the insurer your private answers.
 
-## Flow
+## End-to-end flow (v2)
 
-1. **Quote** — worker encrypts 5 banded answers + cover amount in the browser.
-   A (mock) attestor signs the exact encrypted handles. `CoverPool.quote`
-   clamps answers/cover branchlessly, computes encrypted risk score
-   (weighted sum) and premium (branchless tier rate × cover). Only the worker
-   can decrypt the premium.
-2. **Buy** — worker `setOperator(pool)` on the confidential token, then
-   `buyPolicy` pulls the premium. ERC-7984 transfers move
-   `min(amount, balance)` without reverting, so the policy starts
-   `PendingPayment`; `finalizeBuy` verifies the KMS-signed paid-in-full
-   boolean on-chain. Paid in full → `Active`, liabilities increase.
-   Short → `Void` + automatic refund. Underpaid cover can never activate.
-3. **Solvency** — anyone calls `requestSolvencyCheck`: contract compares pool
-   token balance vs total encrypted liabilities on ciphertexts and makes
-   **one boolean** publicly decryptable. `finalizeSolvency` records it after
-   `FHE.checkSignatures` verification.
-4. **Claim** — holder files; 2-of-3 jury approves the trigger event (jurors
-   see no amounts); payout of the encrypted cover executes in the approval
-   tx. Ineligible/duplicate/expired claims pay exactly 0 branchlessly.
+```mermaid
+flowchart TD
+  Q1[1. Browser encrypts 5 answers + cover] --> Q2[/api/attest signs encrypted handles]
+  Q2 --> Q3[CoverPool.quote prices on ciphertext<br/>Risk score gets ZERO ACL grants]
+  Q3 --> Q4[Member signs free EIP-712 permit<br/>Decrypts own premium]
+  Q4 --> B1[/api/fund wraps fixed 500 cUSD to member]
+  B1 --> B2[Member sends 1 tx: confidentialTransferAndCall]
+  B2 --> B3[Policy enters PendingPayment]
+  B3 --> B4[/api/finalize submits KMS paidInFull proof]
+  B4 -->|paidInFull = true| ACT[Policy Active; encrypted liabilities++]
+  B4 -->|paidInFull = false| VOID[Policy Void; automatic encrypted refund]
+  ACT --> C1[Member calls fileClaim]
+  C1 --> C2[2-of-3 Jury calls approveClaim<br/>Sees trigger only, never amounts]
+  C2 --> C3[Encrypted cover transferred in 2nd approval tx]
+```
+
+1. **Quote** — Member encrypts 5 banded answers + cover amount in the browser via `@fhevm/sdk`. `/api/attest` checks the demo credential code and signs the exact encrypted handles bound to `user + handles + nonce + expiry`. `CoverPool.quote` clamps answers/cover branchlessly, computes the encrypted risk score (weighted sum) and encrypted premium (branchless tier rate × cover). Only the member can decrypt their premium; **nobody** can decrypt the risk score.
+2. **Buy (1 buyer transaction in v2)** — `/api/fund` wraps a fixed `500 cUSD` to the buyer (fixed amount prevents wrapping from leaking the premium). The buyer signs **one transaction**: `cUSD.confidentialTransferAndCall(coverPool, encryptedPremium, inputProof, encodedQuoteId)`. Because ERC-7984 transfers clamp to `min(amount, balance)` instead of reverting, the policy starts `PendingPayment`. `/api/finalize` fetches the KMS-signed `paidInFull` boolean and calls permissionless `finalizeBuy`:
+   - `paidInFull == true` -> `Active`, encrypted liabilities increase.
+   - `paidInFull == false` -> `Void` + automatic encrypted refund. Underpaid cover can never activate.
+3. **Solvency** — Anyone calls `requestSolvencyCheck()`: the contract compares its confidential token balance against encrypted total liabilities on ciphertexts and marks **one boolean** publicly decryptable. `finalizeSolvency` verifies `FHE.checkSignatures` and stores `lastSolvent`.
+4. **Claim** — Holder calls `fileClaim(policyId)`. A 2-of-3 jury approves the trigger event without seeing any amounts. Payout of the encrypted cover executes automatically inside the second juror's `approveClaim` transaction. Ineligible, expired, or duplicate claims pay `0` branchlessly.
 
 ## Who can decrypt what
 
-| Value | Worker | Pool contract | Jury | Public |
+| Value | Member | Pool contract | Jury | Public |
 |---|---|---|---|---|
-| Answers | own inputs only (never stored) | no | no | no |
-| Risk score | **no** | **no** (no ACL grant issued) | no | no |
-| Premium | yes (own) | computes/pulls | no | no |
-| Cover amount | yes (own) | yes (payout/liabilities) | no | no |
+| Answers (5 bands) | own inputs only (never stored) | no | no | no |
+| Risk score | **no** | **no** (zero ACL grants issued) | no | no |
+| Premium | yes (own) | computes / compares | no | no |
+| Cover amount | yes (own) | yes (liabilities / payout) | no | no |
 | Total liabilities | no | yes | no | no |
-| Pool balance | no | via token handle | no | no |
-| Solvent boolean | yes | yes | yes | **yes (only public output)** |
-| Paid-in-full boolean | yes | yes | yes | yes |
-| Payout amount | claimant | yes | no | no |
-| Addresses, policy existence, timing, jury votes | — | — | — | yes (metadata) |
+| Pool reserve balance | no | via ERC-7984 handle | no | no |
+| `SOLVENT` boolean | yes | yes | yes | **yes (public output)** |
+| `paidInFull` boolean | yes | yes | yes | yes |
+| Payout amount | claimant only | yes | no | no |
+| Addresses, policy IDs, timing, jury votes | — | — | — | yes (metadata) |
 
-The score row is the strongest claim and it is test-enforced: decryption
-attempts by the user and by the owner both fail, because `quote` never calls
-`FHE.allow`/`allowThis` on the score handle. It is stored only as a commitment.
+## FHE operations used
 
-## FHE operations used, and why
-
-- `FHE.fromExternal` — verify ZK input proofs for answers + cover.
-- `FHE.min` clamps — out-of-band answers price as riskiest band; cover clamped
-  to [10, 5,000]. No reverts, so clamping leaks nothing.
-- `FHE.mul` by public weights + `FHE.add` — encrypted risk score.
-- `FHE.lt` + nested `FHE.select` — premium tier chosen on ciphertext; chain
-  never learns the tier.
-- `FHE.div` by public 10,000 — premium = cover × bps / 10,000.
-- `FHE.eq` + `makePubliclyDecryptable` + `checkSignatures` — paid-in-full and
-  solvency booleans, KMS-verified on-chain before state changes.
-- `FHE.le` — solvency comparison on ciphertexts.
-- `FHE.select(asEbool(eligible), cover, 0)` — branchless zero-pay.
-- `allowTransient(token)` — token can use premium/payout handles for one tx
-  without a permanent ACL grant.
-
-## Risk model (public weights, encrypted answers)
-
-Answers (higher = riskier): age band 0–4 (w4), income irregularity 0–4 (w5),
-work risk 0–4 (w6), health flag 0–2 (w10), past claims 0–3 (w8). Score 0–104.
-Premium per 30-day term: score <25 → 2.00% of cover; <50 → 3.50%; <75 →
-5.50%; else 8.00%. Weights/rates are constants in `CoverPool.sol` — changing
-the model is a redeploy, by design (no owner can reprice live policies).
-
-## Trust points / honest limits
-
-- **Attestor is mock.** In this deployment one key signs answer handles.
-  Production: clinic/employer/platform attests bands. FHE hides answers;
-  attestation proves them. Without a real attestor, users can lie to lower
-  premiums — the contract only bounds the lie (clamps + max tier).
-- **Jury is 3 named keys, owner-rotatable.** Trigger verification is human.
-  Production: parametric trigger/oracle + jury appeal.
-- **Owner is a single key** (attestor/juror rotation only; cannot move funds,
-  reprice, or decrypt anything).
-- **Mutual pool, testnet, not a licensed insurer.** Pool can be insolvent if
-  claims exceed seeding — solvency boolean makes that visible, it does not
-  prevent it. Claim payout is `min(cover, pool balance)` via ERC-7984.
-- **Metadata leaks:** addresses, timing, policy/claim existence, jury votes,
-  premium tier can be inferred if cover is known and premium observed by the
-  user themselves. Amounts/answers/score never public.
-- **Quote griefing:** quotes are free; attestor signature is the rate limit.
-
-## Stack
-
-- BSC testnet (chain 97), `ZamaBscConfig`, `@fhevm/solidity` 0.14.9
-- Hardhat 3 + `@fhevm/hardhat-plugin-v3` 0.14.2 + `@fhevm/sdk` 0.14.10 (mock
-  coprocessor locally; same contract deploys to BSC testnet)
-- Money: ERC-7984 confidential token (official cUSDCMock on BSC testnet;
-  `MockConfidentialToken` locally, tests only)
-- Tests: `npx hardhat test` — 19 passing at time of writing
+- `FHE.fromExternal` — verifies ZK input proofs for encrypted answers and cover.
+- `FHE.min` / `FHE.max` — branchless clamping (out-of-band answers price as highest risk; cover clamped to `[10, 5000]` cUSD) so clamping leaks nothing.
+- `FHE.mul` + `FHE.add` — encrypted weighted risk score (max 104).
+- `FHE.lt` + nested `FHE.select` — branchless premium tier selection (`200 / 350 / 550 / 800` bps).
+- `FHE.div` — encrypted premium `cover * bps / 10_000`.
+- `FHE.ge` / `FHE.eq` + `FHE.makePubliclyDecryptable` + `FHE.checkSignatures` — paid-in-full verification and one-bit public solvency proof.
