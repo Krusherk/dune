@@ -511,6 +511,58 @@ const QUESTIONS = [
   ['Claims in the past?', 'Roughly how many. Encrypted before it leaves your browser.', ['None', 'One', 'Two', 'Three or more']],
 ]
 
+
+// Public transaction hashes only, kept per v2 policy/claim so links survive navigation.
+const TX_STORE = 'dune-v2-transactions'
+let txMemory = {}
+function allTxs() {
+  try { return { ...txMemory, ...JSON.parse(localStorage.getItem(TX_STORE) || '{}') } } catch { return txMemory }
+}
+function loadTx(kind, id) {
+  const saved = allTxs()[kind + '-' + id]
+  if (saved) return saved
+  if (kind === 'policy' && Number(id) === CLAIM_ONE_PROOF.policyId) {
+    return { buy: CLAIM_ONE_PROOF.steps[1].tx, activation: CLAIM_ONE_PROOF.steps[2].tx }
+  }
+  if (kind === 'claim' && Number(id) === CLAIM_ONE_PROOF.claimId) {
+    return { claim: CLAIM_ONE_PROOF.steps[3].tx, approvals: [CLAIM_ONE_PROOF.steps[4].tx, CLAIM_ONE_PROOF.steps[5].tx] }
+  }
+  return {}
+}
+function saveTx(kind, id, field, hash) {
+  const all = allTxs()
+  const key = kind + '-' + id
+  const prev = loadTx(kind, id)
+  const next = field === 'approvals'
+    ? { ...prev, approvals: [...new Set([...(prev.approvals || []), hash])] }
+    : { ...prev, [field]: hash }
+  all[key] = next
+  txMemory = all
+  try { localStorage.setItem(TX_STORE, JSON.stringify(all)) } catch {}
+  return next
+}
+const policyLinks = t => [
+  ...(t.buy ? [{ hash: t.buy, label: 'View buy tx on BscScan ↗' }] : []),
+  ...(t.activation ? [{ hash: t.activation, label: 'View activation tx on BscScan ↗' }] : []),
+]
+const claimLinks = t => [
+  ...(t.claim ? [{ hash: t.claim, label: 'View claim tx on BscScan ↗' }] : []),
+  ...(t.approvals || []).map(hash => ({ hash, label: 'View approval tx on BscScan ↗' })),
+]
+const solvencyLinks = t => [
+  ...(t.request ? [{ hash: t.request, label: 'View solvency check tx on BscScan ↗' }] : []),
+  ...(t.finalize ? [{ hash: t.finalize, label: 'View solvency finalization tx on BscScan ↗' }] : []),
+]
+function TxLinks({ links }) {
+  const valid = (links || []).filter(l => /^0x[0-9a-fA-F]{64}$/.test(l.hash || ''))
+  if (!valid.length) return null
+  return (
+    <div className="tx-links" aria-label="Transaction links">
+      {valid.map(l => <a key={l.hash + l.label} className="tx-pill" href={BSCSCAN_TX(l.hash)} target="_blank" rel="noreferrer">{l.label}</a>)}
+    </div>
+  )
+}
+
 export function GetCover({ account, connect, signerRef, go, route, pool }) {
   const [answers, setAnswers] = useState([null, null, null, null, null])
   const [cover, setCover] = useState(500)
@@ -522,6 +574,7 @@ export function GetCover({ account, connect, signerRef, go, route, pool }) {
   })
   const [phase, setPhase] = useState(quote ? 'review' : 'form') // form | review | done
   const [bought, setBought] = useState(null)
+  const [buyTxs, setBuyTxs] = useState([])
   const [proofCode, setProofCode] = useState('')
   const insolvent = Boolean(pool?.known && !pool.solvent)
   const answered = answers.every(a => a !== null)
@@ -574,6 +627,7 @@ export function GetCover({ account, connect, signerRef, go, route, pool }) {
     if (!account) { connect(); setStep('Reconnect the wallet that got this quote, then press Buy again.'); return }
     try { const c = readPool(); if ((await c.solvencyKnown()) && !(await c.lastSolvent())) { setStep('Pool solvency proof says No — buying is paused until the pool is topped up and re-proven. Nothing was charged.'); return } } catch {}
     setBusy(true)
+    setBuyTxs([])
     try {
       const signer = signerRef.current
       const premiumUnits = BigInt(Math.round(Number(quote.premium) * 1e6))
@@ -598,6 +652,7 @@ export function GetCover({ account, connect, signerRef, go, route, pool }) {
       const data = '0x' + BigInt(quote.quoteId).toString(16).padStart(64, '0')
       const tx = await token['confidentialTransferAndCall(address,bytes32,bytes,bytes)'](
         POOL, encryptedValues[0], inputProof, data)
+      setBuyTxs(policyLinks({ buy: tx.hash }))
       const receipt = await tx.wait()
       let policyId = null
       for (const log of receipt.logs) {
@@ -605,28 +660,38 @@ export function GetCover({ account, connect, signerRef, go, route, pool }) {
       }
       if (policyId === null) policyId = Number(await pool.nextPolicyId()) - 1
       localStorage.setItem('dune-policy', String(policyId))
+      saveTx('policy', policyId, 'buy', tx.hash)
       // Relayer proves paid-in-full and activates — you sign nothing here.
       setStep('Paid. Activating your policy (relayer proves paid-in-full; only that yes-or-no becomes public)…')
       let status = null
+      let activationTx = null
       try {
         const finRes = await fetch('/api/finalize', {
           method: 'POST', headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ policyId }),
         })
-        if (finRes.ok) status = (await finRes.json()).status
+        if (finRes.ok) {
+          const fin = await finRes.json()
+          status = fin.status
+          if (fin.tx) {
+            activationTx = fin.tx
+            const saved = saveTx('policy', policyId, 'activation', fin.tx)
+            setBuyTxs(policyLinks(saved))
+          }
+        }
       } catch {}
       if (status === null || status === undefined) {
         const after = await pool.getPolicy(policyId)
         status = Number(after[7])
       }
-      setBought({ policyId, status: POLICY_STATUS[status] })
+      setBought({ policyId, status: POLICY_STATUS[status], buyTx: tx.hash, activationTx })
       setPhase('done'); setStep('')
     } catch (e) {
       setStep(friendlyError(e, 'Buy stopped partway. Check My policy before retrying — you may already have a pending policy, and paying twice helps nobody.'))
     } finally { setBusy(false) }
   }
 
-  const startAgain = () => { setQuote(null); localStorage.removeItem('dune-quote'); setPhase('form'); setStepIdx(0); setStep('') }
+  const startAgain = () => { setBuyTxs([]); setQuote(null); localStorage.removeItem('dune-quote'); setPhase('form'); setStepIdx(0); setStep('') }
 
   return (
     <>
@@ -729,6 +794,7 @@ export function GetCover({ account, connect, signerRef, go, route, pool }) {
             <p className="hint">Buying is one transaction and needs a little tBNB for gas. A relayer loads free test dollars and activates
               your policy afterwards — you only confirm the payment itself. Keep this tab open until it says Active.</p>
             <Status msg={step} />
+            <TxLinks links={buyTxs} />
             <div className="form-nav">
               <Btn kind="ghost" disabled={busy} onClick={startAgain}>Start a new quote</Btn>
               <Btn kind="accent" onClick={buy} busy={busy}>{busy ? 'Working — keep this tab open' : 'Buy this policy'}</Btn>
@@ -742,6 +808,7 @@ export function GetCover({ account, connect, signerRef, go, route, pool }) {
             <h2 className="question">{bought.status}</h2>
             <p className="hint">Your cover and premium stay encrypted. The policy status is public; the amounts are yours.
               If you need to claim, a 2-of-3 jury checks the trigger without seeing any amounts.</p>
+            <TxLinks links={policyLinks({ buy: bought.buyTx, activation: bought.activationTx })} />
             <div className="btnrow">
               <Btn onClick={() => go('policy')}>View my policy</Btn>
               <Btn kind="second" onClick={() => go('claim')}>How claiming works</Btn>
@@ -824,6 +891,7 @@ export function MyPolicy({ account, connect, signerRef, go, route }) {
               </dl>
               {!decrypted && <Btn onClick={decryptMine} busy={busy} className="wide">
                 {account ? 'Decrypt my amounts' : 'Connect holder wallet to decrypt'}</Btn>}
+              <TxLinks links={policyLinks(loadTx('policy', info.id))} />
               <div className="btnrow">
                 <Btn kind="second" onClick={() => go('claim')}>File a claim</Btn>
                 <a className="btn btn-second" href={`https://testnet.bscscan.com/address/${POOL}`} target="_blank" rel="noreferrer">Contract on BscScan</a>
@@ -845,6 +913,7 @@ export function MyPolicy({ account, connect, signerRef, go, route }) {
 export function Pool({ pool, err, loading, reload, account, connect, signerRef, go, route }) {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const [solvencyTxs, setSolvencyTxs] = useState(() => solvencyLinks(loadTx('solvency', 'latest')))
   async function runCheck() {
     if (!account) { connect(); setMsg('Connect a wallet to run the check — it is a transaction, so it needs a little tBNB for gas. Reading the result above needs no wallet.'); return }
     setBusy(true)
@@ -852,14 +921,20 @@ export function Pool({ pool, err, loading, reload, account, connect, signerRef, 
       const signer = signerRef.current
       const c = new Contract(POOL, ABI, signer)
       setMsg('Asking the contract to compare pool funds against total cover — confirm in your wallet…')
-      await (await c.requestSolvencyCheck()).wait()
+      const requestTx = await c.requestSolvencyCheck()
+      txMemory = { ...allTxs(), 'solvency-latest': { request: requestTx.hash } }
+      try { localStorage.setItem(TX_STORE, JSON.stringify(txMemory)) } catch {}
+      setSolvencyTxs(solvencyLinks(loadTx('solvency', 'latest')))
+      await requestTx.wait()
       setMsg('Decrypting the single yes-or-no answer with KMS signatures…')
       const fhevm = await getFhevm(signer)
       const handle = await c.pendingSolvencyHandle()
       const res = await fhevm.decryptPublicValuesWithSignatures({ encryptedValues: [handle] })
       setMsg('Recording the proof on-chain…')
-      await (await c.finalizeSolvency(res.checkSignaturesArgs.handlesList,
-        res.checkSignaturesArgs.abiEncodedCleartexts, res.checkSignaturesArgs.decryptionProof)).wait()
+      const finalizeTx = await c.finalizeSolvency(res.checkSignaturesArgs.handlesList,
+        res.checkSignaturesArgs.abiEncodedCleartexts, res.checkSignaturesArgs.decryptionProof)
+      setSolvencyTxs(solvencyLinks(saveTx('solvency', 'latest', 'finalize', finalizeTx.hash)))
+      await finalizeTx.wait()
       await reload()
       setMsg('Done. The status above is fresh from the contract.')
     } catch (e) { setMsg(friendlyError(e, 'Solvency check failed. The previous proof above still stands; try again.')) }
@@ -883,6 +958,7 @@ export function Pool({ pool, err, loading, reload, account, connect, signerRef, 
           <Btn onClick={runCheck} busy={busy} className="wide">
             {busy ? 'Proving…' : account ? 'Run a fresh solvency check' : 'Connect wallet to run the check'}</Btn>
           <Status msg={msg} />
+          <TxLinks links={solvencyTxs} />
           <div className="btnrow">
             <a className="btn btn-second" href={`https://testnet.bscscan.com/address/${POOL}`} target="_blank" rel="noreferrer">CoverPool on BscScan</a>
             <a className="btn btn-second" href={`https://sourcify.dev/#/lookup/${POOL}`} target="_blank" rel="noreferrer">Verified source</a>
@@ -902,6 +978,7 @@ export function Claim({ account, connect, signerRef, go, route }) {
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   const [payout, setPayout] = useState(null)
+  const [claimTxs, setClaimTxs] = useState([])
   useEffect(() => { if (claimId) check(claimId) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function file() {
@@ -913,12 +990,14 @@ export function Claim({ account, connect, signerRef, go, route }) {
       setMsg('Filing your claim — confirm in your wallet…')
       const c = new Contract(POOL, ABI, signerRef.current)
       const tx = await c.fileClaim(pid)
+      setClaimTxs(claimLinks({ claim: tx.hash }))
       const receipt = await tx.wait()
       let cid = null
       for (const log of receipt.logs) {
         try { const p = c.interface.parseLog(log); if (p?.name === 'ClaimFiled') cid = Number(p.args.claimId) } catch {}
       }
       if (cid === null) cid = Number(await c.nextClaimId()) - 1
+      saveTx('claim', cid, 'claim', tx.hash)
       setClaimId(String(cid)); localStorage.setItem('dune-claim', String(cid))
       setMsg(`Claim #${cid} filed. It now needs 2 of 3 jury approvals. Jurors see the trigger, never your amounts.`)
       await check(cid)
@@ -934,6 +1013,7 @@ export function Claim({ account, connect, signerRef, go, route }) {
       const cl = await readPool().getClaim(cid)
       setInfo({ id: cid, policyId: Number(cl[0]), claimant: cl[1], eligible: cl[2],
         approvals: Number(cl[3]), executed: cl[4], payoutHandle: cl[5] })
+      setClaimTxs(claimLinks(loadTx('claim', cid)))
       setCheckedAt(new Date())
     } catch { setMsg('That claim could not be read. Check the number and try again.') }
     finally { setBusy(false) }
@@ -946,7 +1026,10 @@ export function Claim({ account, connect, signerRef, go, route }) {
       const c = new Contract(POOL, ABI, signerRef.current)
       if (!(await c.isJuror(account))) { setMsg('This wallet is not a juror. Jury approval needs a juror wallet — that separation is the point.'); return }
       setMsg('Approving as juror — confirm in your wallet…')
-      await (await c.approveClaim(info.id)).wait()
+      const approvalTx = await c.approveClaim(info.id)
+      const saved = saveTx('claim', info.id, 'approvals', approvalTx.hash)
+      setClaimTxs(claimLinks(saved))
+      await approvalTx.wait()
       await check(info.id)
       setMsg('Approval recorded.')
     } catch (e) { setMsg(friendlyError(e, 'Approval failed.')) }
@@ -1020,6 +1103,7 @@ export function Claim({ account, connect, signerRef, go, route }) {
             </div>
           )}
           <Status msg={msg} />
+          <TxLinks links={claimTxs} />
         </section>
         <section className="surface" aria-label="See a completed claim">
           <div className="kicker">Read-only live example · zero gas</div>
