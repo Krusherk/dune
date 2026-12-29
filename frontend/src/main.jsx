@@ -16,23 +16,66 @@ function routeFromHash() {
   return ROUTES.includes(r) ? r : 'home'
 }
 
-const BrandIcon = ({ name }) => {
-  const props = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '1.8', 'aria-hidden': true }
-  switch (name) {
-    case 'Zama FHE':
-      return <svg {...props}><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8l-8 6h8" /></svg>
-    case 'BNB Chain':
-      return <svg {...props}><path d="M12 3 6 9l6 6 6-6-6-6Z" /><path d="m3 12 3 3-3 3m18-6-3 3 3 3M12 21l3-3-3-3-3 3 3 3Z" /></svg>
-    case 'Privy':
-      return <svg {...props}><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></svg>
-    case 'ERC-7984':
-      return <svg {...props}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-    case 'Confidential cUSD':
-      return <svg {...props}><circle cx="12" cy="12" r="9" /><path d="M12 7v10M15 9.5c0-1.1-1.3-2-3-2s-3 .9-3 2 1.3 2 3 2 3 .9 3 2-1.3 2-3 2-3-.9-3-2" /></svg>
-    default:
-      return <svg {...props}><path d="M12 3 4 7v5c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V7l-8-4Z" /><path d="m9 12 2 2 4-4" /></svg>
-  }
+const HERO_WORDS = ['your price', 'your income', 'your health', 'your answers']
+const SCRAMBLE = 'abcdefghijklmnopqrstuvwxyz'
+
+function ScrambleWord({ words }) {
+  const [index, setIndex] = useState(0)
+  const [text, setText] = useState(words[0])
+  const reduce = useRef(false)
+
+  useEffect(() => {
+    reduce.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  }, [])
+
+  useEffect(() => {
+    if (reduce.current) {
+      const t = setInterval(() => setIndex(i => (i + 1) % words.length), 2800)
+      return () => clearInterval(t)
+    }
+    let frame = 0
+    let raf = 0
+    let hold = 0
+    const tick = () => {
+      frame += 1
+      const next = words[(index + 1) % words.length]
+      const resolved = Math.floor(frame / 2)
+      const shown = next.split('').map((ch, i) => {
+        if (ch === ' ') return ' '
+        if (i < resolved) return ch
+        return SCRAMBLE[(frame * 7 + i * 13) % SCRAMBLE.length]
+      }).join('')
+      setText(shown)
+      if (resolved >= next.length) {
+        setIndex(i => (i + 1) % words.length)
+        setText(next)
+        return
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    hold = window.setTimeout(() => { raf = requestAnimationFrame(tick) }, 2600)
+    return () => { clearTimeout(hold); cancelAnimationFrame(raf) }
+  }, [index, words])
+
+  useEffect(() => {
+    if (reduce.current) setText(words[index])
+  }, [index, words])
+
+  return (
+    <span className="rot-slot" aria-live="polite">
+      <span className="rot-sizer" aria-hidden="true">your answers</span>
+      <span className="rot">{text}</span>
+    </span>
+  )
 }
+
+const LOGOS = [
+  { name: 'Zama', src: '/logos/zama.svg', w: 116, h: 24 },
+  { name: 'BNB Chain', src: '/logos/bnb-chain.svg', w: 137, h: 24 },
+  { name: 'Privy', src: '/logos/privy.svg', w: 219, h: 24 },
+  { name: 'OpenZeppelin', src: '/logos/openzeppelin.svg', w: 333, h: 26 },
+  { name: 'Sourcify', src: '/logos/sourcify.svg', w: 209, h: 60 },
+]
 
 const TechIcon = ({ kind }) => {
   const props = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '1.8', 'aria-hidden': true }
@@ -47,25 +90,18 @@ const TechIcon = ({ kind }) => {
 }
 
 function Home({ pool, err, loading, reload, go, getStarted }) {
-  const [word, setWord] = useState(0)
-  const [out, setOut] = useState(false)
   const [paused, setPaused] = useState(false)
   const [menu, setMenu] = useState(false)
-  const words = ['your answers', 'your income', 'your price']
   const scrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const solvent = err ? 'Unavailable' : !pool ? 'Reading…' : pool.known ? (pool.solvent ? 'Yes' : 'No') : 'Not checked'
 
   useEffect(() => {
-    const t = setInterval(() => {
-      setOut(true)
-      setTimeout(() => { setWord(w => (w + 1) % words.length); setOut(false) }, 450)
-    }, 2800)
-    return () => clearInterval(t)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
     const io = new IntersectionObserver(
-      es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('in') }),
+      es => es.forEach(e => {
+        if (!e.isIntersecting) return
+        e.target.classList.add('in')
+        io.unobserve(e.target)
+      }),
       { threshold: .1 },
     )
     document.querySelectorAll('.mh .reveal').forEach(el => io.observe(el))
@@ -79,7 +115,7 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
     ['claim', 'Claims'],
     ['docs', 'Docs'],
   ]
-  const stackItems = ['Zama FHE', 'BNB Chain', 'Privy', 'ERC-7984', 'Confidential cUSD', 'CoverPool']
+  const stackItems = LOGOS
 
   return (
     <div className="mh">
@@ -115,17 +151,19 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
         <div className="mh-hero">
           <div className="mh-eyebrow"><span className="br">{'{'}</span> Confidential income cover <span className="br">{'}'}</span></div>
           <h1>
-            Cover, without telling<br />
-            anyone{' '}
-            <span className="rot-dots" aria-hidden="true"><i /><i /><i /><i /></span>
-            <span className={`rot ${out ? 'out' : ''}`}>{words[word]}</span>
+            <span className="mh-line">Cover, without telling</span>
+            <span className="mh-line mh-line2">
+              anyone
+              <span className="rot-dots" aria-hidden="true"><i /><i /><i /><i /></span>
+              <ScrambleWord words={HERO_WORDS} />
+            </span>
           </h1>
           <p className="mh-sub">
             Dune is confidential income cover for people who work for themselves, priced on encrypted answers.
           </p>
           <div className="mh-cta">
             <button className="mh-btn" onClick={getStarted}>Get cover</button>
-            <button className="mh-btn white" onClick={() => go('proof')}>Inspect live proof</button>
+            <button className="mh-btn white" onClick={() => go('proof')}>Live proof</button>
           </div>
         </div>
 
@@ -133,8 +171,8 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
           {[
             ['Premium', '2–8%', '30-day cover tier'],
             ['Cover period', '30 days', 'Active on chain 97'],
-            ['Signatures', '1', 'Single-tx buy (v2)'],
-            ['Answers revealed', '0', 'Risk score un-decryptable'],
+            ['Signatures', '1', 'Single-tx buy'],
+            ['Answers revealed', '0', 'Score stays private'],
           ].map(([label, value, sub]) => (
             <div className="mh-stat" key={label}>
               <label>{label}</label>
@@ -147,8 +185,10 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
         <div className="mh-marquee">
           <span className="lbl">Built with</span>
           <div className={`mh-track ${paused ? 'paused' : ''}`} aria-hidden="true">
-            {[...stackItems, ...stackItems].map((t, i) => (
-              <span className="mh-brand" key={i}><BrandIcon name={t} />{t}</span>
+            {[...stackItems, ...stackItems].map((logo, i) => (
+              <span className="mh-brand" key={logo.name + i}>
+                <img className="brand-logo" src={logo.src} alt={logo.name} width={logo.w} height={logo.h} />
+              </span>
             ))}
           </div>
           <div className="mh-pause-wrap">
