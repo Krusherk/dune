@@ -12,8 +12,8 @@ import time
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ADDRESS = "0x505c12C3140202C8B9362a22C7D19eDF604aa05c"
-CREATION_TX = "0x8c4933cfd4f09e28242c35cdbbf4d85b041ca43bc065d99a1cb4fdb2854bd718"
+ADDRESS = "0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5"
+CREATION_TX = "0xea707b7db36783d65b0bd98836dc1519d073457df5093eb5a039bcc49275dd32"
 
 
 def call(url, payload=None):

@@ -10,3 +10,5 @@ frontend/dist/
 frontend/screenshots/
 design-assets/
 *.log
+.vercel
+.env*

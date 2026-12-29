@@ -4,7 +4,7 @@
 // never signs it. Relayer learns only the public boolean, never amounts.
 import { Contract, JsonRpcProvider, Wallet } from 'ethers'
 
-const POOL = process.env.POOL_ADDRESS || '0x505c12C3140202C8B9362a22C7D19eDF604aa05c'
+const POOL = process.env.POOL_ADDRESS || '0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5'
 const RPC = process.env.BSC_TESTNET_RPC_URL || 'https://bsc-testnet-dataseed.bnbchain.org'
 const ABI = [
   'function getPolicy(uint256) view returns (address,uint256,bytes32,bytes32,bytes32,uint64,uint64,uint8)',

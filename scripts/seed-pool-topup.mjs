@@ -10,7 +10,7 @@ for (const line of readFileSync(".env", "utf8").split("\n")) {
   if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim();
 }
 const U = 1_000_000n;
-const POOL = "0x505c12C3140202C8B9362a22C7D19eDF604aa05c";
+const POOL = "0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5";
 const TOKEN = "0xbD875FBC6048461f703691793049Da082CeF9e78";
 const UNDERLYING = "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC";
 const SEED = 20_000n * U; // covers max 5,000 policy x4; liabilities currently 100

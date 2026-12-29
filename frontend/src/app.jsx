@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { BrowserProvider, Contract, JsonRpcProvider, formatEther, formatUnits } from 'ethers'
 import { BSCSCAN_ADDR, BSCSCAN_TX, BNB_FAUCET_URL, CLAIM_ONE_PROOF, POOL_PROOF_TXS, SOURCIFY_URL, V2_CONTRACTS } from './proof.js'
 
-export const POOL = '0x505c12C3140202C8B9362a22C7D19eDF604aa05c'
+export const POOL = '0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5'
 export const TOKEN = '0xbD875FBC6048461f703691793049Da082CeF9e78'
 export const UNDERLYING = '0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC'
 export const RPC = 'https://bsc-testnet-dataseed.bnbchain.org'
@@ -513,7 +513,7 @@ const QUESTIONS = [
 
 
 // Public transaction hashes only, kept per v2 policy/claim so links survive navigation.
-const TX_STORE = 'dune-v2-transactions'
+const TX_STORE = 'dune-v3-transactions'
 let txMemory = {}
 function allTxs() {
   try { return { ...txMemory, ...JSON.parse(localStorage.getItem(TX_STORE) || '{}') } } catch { return txMemory }

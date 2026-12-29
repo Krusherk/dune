@@ -9,7 +9,7 @@
 // anything. The code carries no answer data; answers stay encrypted.
 import { Contract, JsonRpcProvider, Wallet, getBytes, isAddress } from 'ethers'
 
-const POOL = '0x505c12C3140202C8B9362a22C7D19eDF604aa05c'
+const POOL = '0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5'
 const RPC = process.env.BSC_TESTNET_RPC_URL || 'https://bsc-testnet-dataseed.bnbchain.org'
 const ABI = [
   'function attestationNonce(address) view returns (uint256)',

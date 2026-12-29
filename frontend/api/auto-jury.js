@@ -12,10 +12,10 @@
 // stays an encrypted handle that only the claimant can decrypt.
 import { Contract, JsonRpcProvider, Wallet, parseEther, keccak256, AbiCoder } from 'ethers'
 
-const POOL = process.env.POOL_ADDRESS || '0x505c12C3140202C8B9362a22C7D19eDF604aa05c'
+const POOL = process.env.POOL_ADDRESS || '0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5'
 const RPC = process.env.BSC_TESTNET_RPC_URL || 'https://bsc-testnet-dataseed.bnbchain.org'
 const LOG_RPC = process.env.BSC_TESTNET_LOG_RPC_URL || 'https://bsc-testnet-rpc.publicnode.com'
-const DEPLOY_BLOCK = 150_560_000 // v2 deployed 23 Dec 2026 (before block 150,599,250)
+const DEPLOY_BLOCK = 151_269_300 // v3 deployed 29 Dec 2026 (block 151,269,315)
 const JUROR_VOTED_SLOT = 11n     // mapping(uint256 => mapping(address => bool)) _jurorVoted
 const LOG_SPAN = 10_000
 const ABI = [
