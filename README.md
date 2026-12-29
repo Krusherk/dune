@@ -120,6 +120,7 @@ All hashes below are verified on `CoverPool v2` (`0x505c12C3140202C8B9362a22C7D1
 - **Mutual cover pool on testnet, not a licensed insurer.** No real money is held or moved.
 - **Mock credential attestor:** `/api/attest` checks a demo proof code (`DUNE-DEMO-7F3K`) before signing encrypted handles. Production replaces this gate with a real verifier (clinic, platform, or employer attesting bands).
 - **Demo 2-of-3 jury:** Three team-held juror wallets approve trigger events. Jurors never see answers, risk score, premium, or payout amounts.
+- **Demo auto-jury:** `/api/auto-jury` is a demo stand-in for an independent jury. After an eligible claim is filed, it casts two of the team-held juror approvals so the 2-of-3 threshold is reached and the claim pays out within about a minute, with no manual voting. It only votes on existing, eligible, unpaid claims, and it is rate-limited per connection, per claimant and per claim. The juror keys live only in encrypted Vercel env vars. `approveClaim` takes just the claim id, so the jury still never sees the cover or payout amount. In production the votes would come from independent jurors.
 - **Public metadata:** Wallet addresses, policy existence, timing, jury votes, and the solvency boolean are public on-chain. Answers, scores, premiums, cover amounts, and payouts are never public.
 
 ---

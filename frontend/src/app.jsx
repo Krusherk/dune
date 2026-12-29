@@ -979,6 +979,8 @@ export function Claim({ account, connect, signerRef, go, route }) {
   const [busy, setBusy] = useState(false)
   const [payout, setPayout] = useState(null)
   const [claimTxs, setClaimTxs] = useState([])
+  const [jury, setJury] = useState(null) // null | 'reviewing' | 'approved' | 'unavailable' | 'failed'
+  const juryTried = useRef(new Set())
   useEffect(() => { if (claimId) check(claimId) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function file() {
@@ -999,8 +1001,9 @@ export function Claim({ account, connect, signerRef, go, route }) {
       if (cid === null) cid = Number(await c.nextClaimId()) - 1
       saveTx('claim', cid, 'claim', tx.hash)
       setClaimId(String(cid)); localStorage.setItem('dune-claim', String(cid))
-      setMsg(`Claim #${cid} filed. It now needs 2 of 3 jury approvals. Jurors see the trigger, never your amounts.`)
-      await check(cid)
+      setMsg(`Claim #${cid} filed. Jurors see the trigger, never your amounts.`)
+      const info1 = await check(cid)
+      if (info1 && !info1.executed && info1.eligible) runAutoJury(cid)
     } catch (e) { setMsg(friendlyError(e, 'Filing failed. Is the policy active, unexpired, and held by this wallet?')) }
     finally { setBusy(false) }
   }
@@ -1015,8 +1018,43 @@ export function Claim({ account, connect, signerRef, go, route }) {
         approvals: Number(cl[3]), executed: cl[4], payoutHandle: cl[5] })
       setClaimTxs(claimLinks(loadTx('claim', cid)))
       setCheckedAt(new Date())
-    } catch { setMsg('That claim could not be read. Check the number and try again.') }
+      if (cl[4]) setJury(j => (j === 'reviewing' ? 'approved' : j))
+      else if (cl[2] && !juryTried.current.has(cid)) runAutoJury(cid)
+      return { id: cid, executed: cl[4], eligible: cl[2] }
+    } catch { setMsg('That claim could not be read. Check the number and try again.'); return null }
     finally { setBusy(false) }
+  }
+
+  // Demo auto-jury: a server stand-in for the 2-of-3 jury approves pending eligible claims.
+  async function runAutoJury(cid) {
+    juryTried.current.add(cid)
+    setJury('reviewing')
+    const started = Date.now()
+    let outcome = 'failed'
+    while (Date.now() - started < 90_000) {
+      try {
+        const res = await fetch('/api/auto-jury', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ claimId: cid }) })
+        const data = await res.json().catch(() => ({}))
+        for (const v of data.votes || []) saveTx('claim', cid, 'approvals', v.tx)
+        if (data.executed) { outcome = 'approved'; break }
+        if (res.status === 503 || data.configured === false) { outcome = 'unavailable'; break }
+        if (res.status === 400 || res.status === 404 || res.status === 429) { outcome = 'failed'; break }
+      } catch {}
+      try {
+        const cl = await readPool().getClaim(cid)
+        if (cl[4]) { outcome = 'approved'; break }
+      } catch {}
+      await new Promise(r => setTimeout(r, 4000))
+    }
+    setJury(outcome)
+    try {
+      const cl = await readPool().getClaim(cid)
+      setInfo({ id: cid, policyId: Number(cl[0]), claimant: cl[1], eligible: cl[2],
+        approvals: Number(cl[3]), executed: cl[4], payoutHandle: cl[5] })
+      setClaimTxs(claimLinks(loadTx('claim', cid)))
+      setCheckedAt(new Date())
+    } catch {}
+    if (outcome === 'approved') setMsg(`Claim #${cid} approved by the jury (2 of 3) and paid. The payout is encrypted; only the claimant can decrypt it.`)
   }
 
   async function approve() {
@@ -1080,6 +1118,9 @@ export function Claim({ account, connect, signerRef, go, route }) {
               <div className="record-status">
                 {info.executed ? (payout !== null && Number(payout) > 0 ? 'Paid' : 'Executed') : `${info.approvals} of 2 jury approvals`}
               </div>
+              {info.executed && jury === 'approved' && (
+                <p className="hint" role="status"><strong>Jury approved (2 of 3).</strong> The payout ran in the second approval transaction.</p>
+              )}
               <dl className="stat-rows">
                 <div><dt>Policy</dt><dd>#{info.policyId}</dd></div>
                 <div><dt>Claimant</dt><dd>{short(info.claimant)}</dd></div>
@@ -1089,9 +1130,13 @@ export function Claim({ account, connect, signerRef, go, route }) {
               {!info.executed && (
                 <div className="wait-box" role="status">
                   <div className="wait-dots" aria-hidden="true"><span className={info.approvals >= 1 ? 'on' : ''} /><span className={info.approvals >= 2 ? 'on' : ''} /></div>
-                  <p><strong>Waiting for the jury.</strong> {info.approvals} of 2 approvals in.
-                  {info.approvals === 0 ? ' No juror has voted yet — in this demo the jury keys are team-held, so this can wait until the team approves. Your claim is safely on-chain; you do not need to file again.' : ' One more approval pays the claim automatically.'}
-                  {checkedAt ? ` Last checked ${checkedAt.toLocaleTimeString()}.` : ''}</p>
+                  {jury === 'reviewing' ? (
+                    <p><strong>Jury reviewing…</strong> The demo auto-jury is checking the trigger and casting the 2-of-3 approvals. This usually takes under a minute. Jurors never see your amounts.</p>
+                  ) : (
+                    <p><strong>Waiting for the jury.</strong> {info.approvals} of 2 approvals in.
+                    {info.approvals === 0 ? ' No juror has voted yet. Your claim is safely on-chain; you do not need to file again.' : ' One more approval pays the claim automatically.'}
+                    {checkedAt ? ` Last checked ${checkedAt.toLocaleTimeString()}.` : ''}</p>
+                  )}
                   <Btn kind="second" onClick={() => check(info.id)} busy={busy}>{busy ? 'Checking…' : 'Refresh status'}</Btn>
                 </div>
               )}
@@ -1109,11 +1154,11 @@ export function Claim({ account, connect, signerRef, go, route }) {
           <div className="kicker">Read-only live example · zero gas</div>
           <h2 className="question" style={{ marginTop: 8 }}>See a completed claim (Claim #1 / Policy #3)</h2>
           <p className="hint">
-            Because new test claims wait for team-held jury wallets, you can inspect the full completed lifecycle of Claim #1 right here — filed, approved by 2 of 3 jurors, and paid on BSC testnet.
+            To see a finished payout without filing, you can inspect the full completed lifecycle of Claim #1 right here — filed, approved by 2 of 3 jurors, and paid on BSC testnet.
           </p>
           <ClaimOneProofCard go={go} />
         </section>
-        <p className="fineprint">Demo honesty: the jury is three wallets we control and the trigger check is mocked.
+        <p className="fineprint">Demo honesty: the jury is three wallets we control, a demo auto-jury casts their approvals for eligible claims, and the trigger check is mocked.
           Payout privacy, eligibility maths and the zero-pay path are enforced by the contract itself.</p>
       </div>
       </div>
@@ -1232,7 +1277,7 @@ export function Docs({ go, route }) {
               <li><b>Reveal your premium.</b><span>Sign the free decrypt message. The recorded run priced 100 cover at 2 cUSD; the full range is 2–8 cUSD.</span></li>
               <li><b>Press Buy this policy.</b><span>Approve one transaction. A relayer loads fixed test dollars and finalises the paid-in-full proof.</span></li>
               <li><b>Check My policy and Pool.</b><span>The policy should be active. Pool shows the public solvency yes-or-no.</span></li>
-              <li><b>Claim only if testing the full path.</b><span>A team-held 2-of-3 jury must approve, so a new claim waits. The recorded approved claim paid 100 cUSD.</span></li>
+              <li><b>Claim only if testing the full path.</b><span>A demo auto-jury casts the 2-of-3 approvals within about a minute, so you can run the whole claim yourself. The recorded approved claim paid 100 cUSD.</span></li>
             </ol>
             <div className="btnrow">
               <Btn onClick={() => go('cover')}>Start the quickstart</Btn>
