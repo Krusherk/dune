@@ -864,7 +864,7 @@ input[type='range']{width:100%;height:44px;accent-color:var(--purple)}
   .mh-hwrap{padding:0 16px}
   .mh-frame{border:0}
 
-  /* Mobile hero: starts cleanly below 56px header so 2x2 stats strip is visible above the fold on 390x844 */
+  /* Mobile hero */
   .mh-hero{padding:36px 20px 44px}
   .mh-hero h1{font-size:34px;line-height:1.15;letter-spacing:-0.03em;margin-top:14px;max-width:340px}
   .mh-sub{font-size:15px;line-height:1.55;max-width:330px;margin-top:12px}
@@ -1163,8 +1163,8 @@ html,body{overflow-x:clip}
 .hero-enter.d4{animation-delay:200ms}
 @keyframes hero-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 
-.rot-clip{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;display:block}
-.rot-word{position:absolute;left:0;top:0;white-space:nowrap;color:var(--ink)}
+.rot-clip{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;display:block;padding:0.08em 4px 0.24em;margin:-0.08em -4px -0.24em}
+.rot-word{position:absolute;left:4px;top:0.08em;white-space:nowrap;color:var(--ink)}
 .rot-in.go{animation:rot-up-in .48s cubic-bezier(.22,1,.36,1) both}
 .rot-out{animation:rot-up-out .48s cubic-bezier(.22,1,.36,1) both}
 @keyframes rot-up-in{from{opacity:0;transform:translateY(110%)}to{opacity:1;transform:translateY(0)}}
@@ -1228,3 +1228,27 @@ html,body{overflow-x:clip}
 
 /* keep long contract addresses inside the viewport */
 code{overflow-wrap:anywhere;word-break:break-all}
+
+/* Mobile hero fills the first screen below the announcement bar and navbar */
+@media (max-width:900px){
+  .mh-hero{
+    width:100%;
+    min-height:calc(100vh - 100px);
+    min-height:calc(100svh - 100px);
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    padding:48px 16px;
+  }
+  .mh.announce-off .mh-hero{
+    min-height:calc(100vh - 56px);
+    min-height:calc(100svh - 56px);
+  }
+  .mh-hero h1{max-width:100%}
+  .mh-sub{margin-top:16px}
+  .mh-cta{margin-top:28px}
+  .mh-hero:after{
+    inset:auto 0 0 0;
+    height:min(46%,320px);
+    background:
+      radial-gradient(ellipse 110% 100% at 50% 100%,rgba(110,84,255,.26) 0%,rgba(110,84,255,.18) 20%,rgba(110,84,255,.09) 45%,rgba(110,84,255,.03) 70%,rgba(110,84,255,0) 100%);
+  }
+}
