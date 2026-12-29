@@ -54,7 +54,7 @@ flowchart LR
   Attest["/api/attest<br/>Mock credential verifier"]
   Faucet["/api/faucet & /api/fund<br/>tBNB gas drip + fixed 500 cUSD"]
   Finalize["/api/finalize<br/>Permissionless KMS finalizer"]
-  Pool["CoverPool v2 (BSC Testnet 97)<br/>0x505c…aa05c"]
+  Pool["CoverPool v3 (BSC Testnet 97)<br/>0x9E3a…E8a5"]
   Token["Confidential cUSD (ERC-7984)<br/>0xbD87…9e78"]
   Jury["2-of-3 Jury<br/>Trigger check only (no amounts)"]
   KMS["Zama FHEVM KMS<br/>Public decrypt proofs"]
@@ -72,7 +72,7 @@ flowchart LR
 sequenceDiagram
   participant U as Member (Browser)
   participant A as /api/attest & Relayer
-  participant C as CoverPool v2 (Chain 97)
+  participant C as CoverPool v3 (Chain 97)
   participant K as Zama KMS
   participant J as 2-of-3 Jury
 

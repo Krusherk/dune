@@ -1152,7 +1152,7 @@ export function Claim({ account, connect, signerRef, go, route }) {
         </section>
         <section className="surface" aria-label="See a completed claim">
           <div className="kicker">Read-only live example · zero gas</div>
-          <h2 className="question" style={{ marginTop: 8 }}>See a completed claim (Claim #1 / Policy #3)</h2>
+          <h2 className="question" style={{ marginTop: 8 }}>See a completed claim (Claim #1 / Policy #1)</h2>
           <p className="hint">
             To see a finished payout without filing, you can inspect the full completed lifecycle of Claim #1 right here — filed, approved by 2 of 3 jurors, and paid on BSC testnet.
           </p>
@@ -1350,7 +1350,7 @@ export function Docs({ go, route }) {
                 <thead><tr><th>Role</th><th>Demo today</th><th>Production</th><th>Can it read amounts?</th></tr></thead>
                 <tbody>
                   <tr><td><b>Attestor</b><br />checks answers are true</td><td>Demo proof code gate. Wrong code = 403, no signature. Signs encrypted handles only.</td><td>Whoever already knows the fact: clinic (health flag), platform/employer (income, work type). Each attests one band, bound to user + nonce + expiry, revocable keys.</td><td>No</td></tr>
-                  <tr><td><b>Jury</b><br />checks claim trigger</td><td>2-of-3 team-held wallets. A filed claim waits for team approval.</td><td>Wider accountable panel: staked jurors, published trigger evidence, appeal window, rotation + slashing for false approvals. Still trigger-only.</td><td>No</td></tr>
+                  <tr><td><b>Jury</b><br />checks claim trigger</td><td>2-of-3 team-held wallets, voted automatically by /api/auto-jury for eligible demo claims (usually under a minute).</td><td>Wider accountable panel: staked jurors, published trigger evidence, appeal window, rotation + slashing for false approvals. Still trigger-only.</td><td>No</td></tr>
                   <tr><td><b>Relayer</b><br />fund + finalise</td><td>Team serverless, fixed funding amount.</td><td>Permissionless: anyone can finalise; funding fixed or removed when real cUSD exists.</td><td>No — yes/no only</td></tr>
                   <tr><td><b>Pool owner</b></td><td>Can rotate jury/attestor in demo.</td><td>Multisig + timelock, solvency gate enforced in contract, licensed insurer holds real reserves.</td><td>No</td></tr>
                 </tbody>
@@ -1369,7 +1369,7 @@ export function Docs({ go, route }) {
                     ['Pay short, claim full cover', 'Paid-in-full checked on ciphertext; short = void + auto-refund', 'None known in tests'],
                     ['Replay someone else’s quote', 'Quote bound to owner, nonce, expiry; wrong payer reverts', 'None known in tests'],
                     ['Duplicate / ineligible claim', 'One claim per policy; eligibility maths pays exactly zero', 'Jury honesty for trigger'],
-                    ['Drain pool with max cover', '5,000 cap = quarter of 20,500 seed; solvency proof; app pauses on No', 'Gate is app-level today, contract-level in production'],
+                    ['Drain pool with max cover', '5,000 cap = quarter of 20,000 seed; solvency proof; app pauses on No', 'Gate is app-level today, contract-level in production'],
                     ['Infer answers from premium', 'Premium encrypted to buyer only; fixed relayer funding', 'Timing / participation still public'],
                     ['Relayer or attestor reads data', 'Handles + yes/no proofs only; keys server-side', 'Key compromise = fake attestations, not decryption'],
                     ['Quote spam / griefing', 'Quotes expire in 1 hour; gas cost per quote', 'No rate limit in demo'],
@@ -1394,7 +1394,7 @@ export function Docs({ go, route }) {
               <div><dt>Underlying test token</dt><dd><code>{UNDERLYING}</code></dd></div>
               <div><dt>Cover</dt><dd>10–5,000 test cUSD · 30 days</dd></div>
               <div><dt>Premium</dt><dd>2%–8% of cover, encrypted</dd></div>
-              <div><dt>Pool seed</dt><dd>20,500 test cUSD</dd></div>
+              <div><dt>Pool seed</dt><dd>20,000 test cUSD</dd></div>
               <div><dt>Source</dt><dd>Sourcify exact match</dd></div>
             </dl>
             <div className="btnrow">
@@ -1411,6 +1411,7 @@ export function Docs({ go, route }) {
                 ['POST', '/api/attest', 'Checks the demo proof code, then signs encrypted answer handles. Wrong code returns 403 and no signature.', '{ user, answers[5], cover, expiry, proofCode }'],
                 ['POST', '/api/fund', 'Checks the quote owner, expiry and unused state, then wraps a fixed 500 test dollars. Fixed funding cannot leak the premium.', '{ user, quoteId }'],
                 ['POST', '/api/finalize', 'Reads the public paid-in-full proof and finalises the policy. Anyone can call it; it learns yes-or-no only.', '{ policyId }'],
+                ['POST', '/api/auto-jury', 'Demo stand-in for an independent jury. Checks an eligible pending claim on-chain and casts 2-of-3 juror approvals so payout executes without manual voting. Never sees amounts.', '{ claimId }'],
               ].map(([method, path, text, body]) => (
                 <article key={path}>
                   <div><span>{method}</span><code>{path}</code></div>
@@ -1424,7 +1425,7 @@ export function Docs({ go, route }) {
             <ul className="limits doc-limits">
               <li><strong>Testnet mutual pool.</strong> Not a licensed insurer. No real money.</li>
               <li><strong>Demo credential gate.</strong> The attestor checks a proof code and rejects wrong codes. Production needs a clinic, platform or employer verifier for the bands.</li>
-              <li><strong>Team-held jury.</strong> Three wallets we control approve claim triggers in this demo. They never see answers or amounts.</li>
+              <li><strong>Demo auto-jury.</strong> Three wallets we control stand in for an independent jury, and <code>/api/auto-jury</code> casts 2-of-3 approvals on eligible demo claims automatically. They never see answers or amounts.</li>
               <li><strong>Simple pricing.</strong> Weighted bands and four tiers from 2%–8%. Real pricing needs real loss data.</li>
               <li><strong>App-level solvency gate.</strong> A No proof pauses quotes and buys in the app. Enforcing the gate inside the contract is the production step.</li>
               <li><strong>Participation is public.</strong> Addresses, timing and policy existence are visible. Answers, scores and amounts are not.</li>
@@ -1442,7 +1443,7 @@ export function Docs({ go, route }) {
             <div className="doc-links">
               {[
                 ['GitHub repo', 'Code, contracts, tests and deployments', 'https://github.com/Krusherk/dune'],
-                ['Verified v2 proofs (JSON)', 'All BSC testnet tx hashes for v2 deploy, Policy #3, Claim #1, and solvency', 'https://github.com/Krusherk/dune/blob/main/deployments/v2-proof.json'],
+                ['Verified v3 proofs (JSON)', 'All BSC testnet tx hashes for v3 deploy, Policy #1, auto-jury Claim #1, and solvency', 'https://github.com/Krusherk/dune/blob/main/deployments/v3-proof.json'],
                 ['Full README', 'Story, walkthrough, proof and run instructions', 'https://github.com/Krusherk/dune#readme'],
                 ['Architecture', 'Contract, token, attestor, jury and relayer', 'https://github.com/Krusherk/dune/blob/main/docs/ARCHITECTURE.md'],
                 ['Frontend integration', 'Browser encryption, decryption and wallet flow', 'https://github.com/Krusherk/dune/blob/main/docs/FRONTEND_INTEGRATION.md'],
