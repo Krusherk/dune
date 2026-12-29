@@ -17,55 +17,173 @@ function routeFromHash() {
 }
 
 const HERO_WORDS = ['your price', 'your income', 'your health', 'your answers']
-const SCRAMBLE = 'abcdefghijklmnopqrstuvwxyz'
 
-function ScrambleWord({ words }) {
+function SlideWord({ words }) {
   const [index, setIndex] = useState(0)
-  const [text, setText] = useState(words[0])
-  const reduce = useRef(false)
+  const [prev, setPrev] = useState(null)
 
   useEffect(() => {
-    reduce.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  }, [])
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const t = setInterval(() => {
+      setIndex(i => {
+        if (!reduce) setPrev(words[i])
+        return (i + 1) % words.length
+      })
+    }, 2800)
+    return () => clearInterval(t)
+  }, [words])
 
   useEffect(() => {
-    if (reduce.current) {
-      const t = setInterval(() => setIndex(i => (i + 1) % words.length), 2800)
-      return () => clearInterval(t)
-    }
-    let frame = 0
-    let raf = 0
-    let hold = 0
-    const tick = () => {
-      frame += 1
-      const next = words[(index + 1) % words.length]
-      const resolved = Math.floor(frame / 1.15)
-      const shown = next.split('').map((ch, i) => {
-        if (ch === ' ') return ' '
-        if (i < resolved) return ch
-        return SCRAMBLE[(frame * 7 + i * 13) % SCRAMBLE.length]
-      }).join('')
-      setText(shown)
-      if (resolved >= next.length) {
-        setIndex(i => (i + 1) % words.length)
-        setText(next)
-        return
-      }
-      raf = requestAnimationFrame(tick)
-    }
-    hold = window.setTimeout(() => { raf = requestAnimationFrame(tick) }, 2600)
-    return () => { clearTimeout(hold); cancelAnimationFrame(raf) }
-  }, [index, words])
-
-  useEffect(() => {
-    if (reduce.current) setText(words[index])
-  }, [index, words])
+    if (prev == null) return
+    const t = setTimeout(() => setPrev(null), 520)
+    return () => clearTimeout(t)
+  }, [prev, index])
 
   return (
     <span className="rot-slot" aria-live="polite">
       <span className="rot-sizer" aria-hidden="true">your answers</span>
-      <span className="rot">{text}</span>
+      <span className="rot-clip">
+        {prev != null && <span className="rot-word rot-out" key={'out-' + prev + index}>{prev}</span>}
+        <span className={'rot-word rot-in' + (prev != null ? ' go' : '')} key={'in-' + words[index]}>{words[index]}</span>
+      </span>
     </span>
+  )
+}
+
+function hexPath(cx, cy, r) {
+  const pts = []
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI / 180) * (60 * i - 30)
+    pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)])
+  }
+  const round = 0.28
+  let d = ''
+  for (let i = 0; i < 6; i++) {
+    const prev = pts[(i + 5) % 6]
+    const cur = pts[i]
+    const next = pts[(i + 1) % 6]
+    const ax = cur[0] + (prev[0] - cur[0]) * round
+    const ay = cur[1] + (prev[1] - cur[1]) * round
+    const bx = cur[0] + (next[0] - cur[0]) * round
+    const by = cur[1] + (next[1] - cur[1]) * round
+    d += (i === 0 ? 'M' : 'L') + ax.toFixed(2) + ' ' + ay.toFixed(2)
+    d += 'Q' + cur[0].toFixed(2) + ' ' + cur[1].toFixed(2) + ' ' + bx.toFixed(2) + ' ' + by.toFixed(2)
+  }
+  return d + 'Z'
+}
+
+function PurpleHex({ id, label }) {
+  const d = hexPath(32, 34, 26)
+  return (
+    <svg viewBox="0 0 64 68" aria-hidden="true">
+      <defs>
+        <radialGradient id={id + 'g'} cx="32%" cy="26%" r="78%">
+          <stop offset="0%" stopColor="#A695FF" />
+          <stop offset="48%" stopColor="#6E54FF" />
+          <stop offset="100%" stopColor="#3B28A8" />
+        </radialGradient>
+        <radialGradient id={id + 'h'} cx="30%" cy="22%" r="46%">
+          <stop offset="0%" stopColor="#fff" stopOpacity=".55" />
+          <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+        <clipPath id={id + 'c'}><path d={d} /></clipPath>
+      </defs>
+      <path d={d} fill={'url(#' + id + 'g)'} />
+      <path d={d} fill={'url(#' + id + 'h)'} />
+      <g clipPath={'url(#' + id + 'c)'} fill="#fff" fillOpacity=".45" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" fontSize="8.5" letterSpacing=".2">
+        <text x="16" y="26">{label[0]}</text>
+        <text x="34" y="24">{label[1]}</text>
+        <text x="18" y="40">{label[2]}</text>
+        <text x="33" y="42">{label[3]}</text>
+      </g>
+      <path d={d} fill="none" stroke="#C9BEFF" strokeOpacity=".35" strokeWidth="1" />
+    </svg>
+  )
+}
+
+function CharcoalHex({ id }) {
+  const d = hexPath(32, 34, 26)
+  const dots = []
+  for (let row = 0; row < 6; row++) {
+    for (let col = 0; col < 6; col++) {
+      const x = 16 + col * 6.2 + (row % 2) * 3
+      const y = 16 + row * 6
+      const dist = Math.hypot(x - 32, y - 34)
+      if (dist < 18) dots.push(<circle key={row + '-' + col} cx={x} cy={y} r={dist < 8 ? 1.15 : 0.85} fill="#fff" fillOpacity={0.55 - dist * 0.012} />)
+    }
+  }
+  return (
+    <svg viewBox="0 0 64 68" aria-hidden="true">
+      <defs>
+        <linearGradient id={id + 'r'} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#F4F4F8" stopOpacity=".95" />
+          <stop offset="45%" stopColor="#C8C8D4" stopOpacity=".7" />
+          <stop offset="100%" stopColor="#8E8E9C" stopOpacity=".35" />
+        </linearGradient>
+        <clipPath id={id + 'c'}><path d={d} /></clipPath>
+      </defs>
+      <path d={d} fill="#18181F" />
+      <g clipPath={'url(#' + id + 'c)'}>{dots}</g>
+      <path d={d} fill="none" stroke={'url(#' + id + 'r)'} strokeWidth="1.4" />
+    </svg>
+  )
+}
+
+function BannerHexes() {
+  const items = [
+    ['p', 'hx-a', ['0x', 'e7', '824', 'f41'], -14],
+    ['c', 'hx-b', null, 16],
+    ['p', 'hx-c', ['6b', 'k1', '6c8', '0x'], 8],
+    ['c', 'hx-d', null, -18],
+    ['p', 'hx-e', ['e7', 'f41', '6b', '824'], 22],
+    ['c', 'hx-f', null, -8],
+  ]
+  return (
+    <div className="mh-hexes" aria-hidden="true">
+      {items.map(([kind, cls, label, rot]) => (
+        <span className={'mh-hex ' + cls} key={cls} style={{ '--rot': rot + 'deg' }}>
+          {kind === 'p' ? <PurpleHex id={cls} label={label} /> : <CharcoalHex id={cls} />}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function CardArt({ kind }) {
+  const stroke = '#D9D9E6'
+  const accent = '#6E54FF'
+  if (kind === 'cipher') {
+    const cells = []
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) {
+      cells.push(<rect key={r + '-' + c} x={18 + c * 22} y={16 + r * 18} width="16" height="12" rx="2" fill="none" stroke={stroke} strokeWidth="1.2" />)
+    }
+    return (
+      <svg className="mh-lineart" viewBox="0 0 180 96" aria-hidden="true">
+        {cells}
+        <rect x="62" y="34" width="16" height="12" rx="2" fill={accent} fillOpacity=".18" stroke={accent} strokeWidth="1.2" />
+        <rect x="106" y="52" width="16" height="12" rx="2" fill={accent} fillOpacity=".18" stroke={accent} strokeWidth="1.2" />
+      </svg>
+    )
+  }
+  if (kind === 'ring') {
+    return (
+      <svg className="mh-lineart" viewBox="0 0 180 96" aria-hidden="true">
+        <circle cx="90" cy="48" r="34" fill="none" stroke={stroke} strokeWidth="1.2" />
+        <circle cx="90" cy="48" r="24" fill="none" stroke={stroke} strokeWidth="1.2" strokeDasharray="3 4" />
+        <circle cx="90" cy="48" r="14" fill="none" stroke={accent} strokeWidth="1.4" />
+        <circle cx="90" cy="48" r="3.5" fill={accent} />
+      </svg>
+    )
+  }
+  return (
+    <svg className="mh-lineart" viewBox="0 0 180 96" aria-hidden="true">
+      <path d="M48 62 L90 28 L132 62" fill="none" stroke={stroke} strokeWidth="1.2" />
+      <path d="M48 62 L132 62" fill="none" stroke={stroke} strokeWidth="1.2" />
+      <circle cx="48" cy="62" r="8" fill="#FAFAFC" stroke={stroke} strokeWidth="1.3" />
+      <circle cx="132" cy="62" r="8" fill="#FAFAFC" stroke={accent} strokeWidth="1.4" />
+      <circle cx="90" cy="28" r="8" fill="#FAFAFC" stroke={accent} strokeWidth="1.4" />
+      <circle cx="90" cy="62" r="5" fill="none" stroke={stroke} strokeWidth="1.2" />
+    </svg>
   )
 }
 
@@ -92,6 +210,8 @@ const TechIcon = ({ kind }) => {
 function Home({ pool, err, loading, reload, go, getStarted }) {
   const [paused, setPaused] = useState(false)
   const [menu, setMenu] = useState(false)
+  const [announce, setAnnounce] = useState(true)
+  const [sectionPill, setSectionPill] = useState('')
   const scrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const solvent = err ? 'Unavailable' : !pool ? 'Reading…' : pool.known ? (pool.solvent ? 'Yes' : 'No') : 'Not checked'
 
@@ -108,6 +228,45 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
     return () => io.disconnect()
   }, [])
 
+  useEffect(() => {
+    const hero = document.querySelector('.mh-hero')
+    const sections = [
+      ['mh-how', 'Use cases'],
+      ['mh-proof', 'Live proof'],
+      ['mh-tech', 'How it works'],
+    ].map(([id, label]) => [document.getElementById(id), label]).filter(([el]) => el)
+    if (!hero) return
+    let pastHero = false
+    const visible = new Map()
+    const heroIo = new IntersectionObserver(([e]) => {
+      pastHero = !e.isIntersecting && e.boundingClientRect.top < 0
+      if (!pastHero) setSectionPill('')
+      else {
+        let best = ''
+        let ratio = 0
+        for (const [el, label] of sections) {
+          const r = visible.get(el) || 0
+          if (r >= ratio) { ratio = r; best = label }
+        }
+        setSectionPill(best || 'Use cases')
+      }
+    }, { threshold: 0 })
+    const secIo = new IntersectionObserver(es => {
+      es.forEach(e => visible.set(e.target, e.isIntersecting ? e.intersectionRatio : 0))
+      if (!pastHero) return
+      let best = ''
+      let ratio = -1
+      for (const [el, label] of sections) {
+        const r = visible.get(el) || 0
+        if (r > ratio) { ratio = r; best = label }
+      }
+      if (best) setSectionPill(best)
+    }, { threshold: [0, 0.15, 0.35, 0.6] })
+    heroIo.observe(hero)
+    sections.forEach(([el]) => secIo.observe(el))
+    return () => { heroIo.disconnect(); secIo.disconnect() }
+  }, [])
+
   const navItems = [
     ['cover', 'Cover'],
     ['proof', 'Proof'],
@@ -118,7 +277,30 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
   const stackItems = LOGOS
 
   return (
-    <div className="mh">
+    <div className={'mh' + (announce ? '' : ' announce-off')}>
+      {announce && (
+        <div className="mh-announce-clip">
+          <div className="mh-announce" role="region" aria-label="Announcement">
+            <BannerHexes />
+            <div className="mh-announce-copy">
+              <span className="mh-announce-desk">
+                <b>CoverPool v2 Live</b>
+                <span className="mh-announce-div" aria-hidden="true">|</span>
+                <span>Confidential income cover on BSC Testnet</span>
+                <button className="mh-announce-cta" onClick={() => go('proof')}>Inspect proof</button>
+              </span>
+              <span className="mh-announce-mob">
+                <b>CoverPool v2</b>
+                <span className="mh-announce-div" aria-hidden="true">|</span>
+                <span className="mh-announce-trunc">Confidential cover...</span>
+                <button className="mh-announce-arrow" onClick={() => go('proof')} aria-label="Inspect proof">→</button>
+              </span>
+            </div>
+            <button className="mh-announce-x" onClick={() => setAnnounce(false)} aria-label="Dismiss announcement">×</button>
+          </div>
+        </div>
+      )}
+      <div className="mh-shell">
       <header className="mh-header">
         <div className="mh-hwrap">
           <button className="mh-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Dune home">
@@ -149,25 +331,25 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
 
       <main className="mh-frame">
         <div className="mh-hero">
-          <div className="mh-eyebrow"><span className="br">{'{'}</span> Confidential income cover <span className="br">{'}'}</span></div>
-          <h1>
+          <div className="mh-eyebrow hero-enter"><span className="br">{'{'}</span> Confidential income cover <span className="br">{'}'}</span></div>
+          <h1 className="hero-enter d1">
             <span className="mh-line">Cover, without telling</span>
             <span className="mh-line mh-line2">
               anyone
               <span className="rot-dots" aria-hidden="true"><i /><i /><i /><i /></span>
-              <ScrambleWord words={HERO_WORDS} />
+              <SlideWord words={HERO_WORDS} />
             </span>
           </h1>
-          <p className="mh-sub">
+          <p className="mh-sub hero-enter d2">
             Dune is confidential income cover for people who work for themselves, priced on encrypted answers.
           </p>
-          <div className="mh-cta">
+          <div className="mh-cta hero-enter d3">
             <button className="mh-btn" onClick={getStarted}>Get cover</button>
             <button className="mh-btn white" onClick={() => go('proof')}>Live proof</button>
           </div>
         </div>
 
-        <div className="mh-stats">
+        <div className="mh-stats hero-enter d4">
           {[
             ['Premium', '2–8%', '30-day cover tier'],
             ['Cover period', '30 days', 'Active on chain 97'],
@@ -217,10 +399,10 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
           </div>
           <div className="mh-cards">
             {[
-              ['ENCRYPTED ANSWERS', '5 bands', 'Zero ACL', 'Answer in private', 'Five banded questions are encrypted in your browser. CoverPool computes a risk score nobody can decrypt.', 'cover'],
-              ['ENCRYPTED PREMIUM', '2–8%', 'Holder only', 'Only you see the price', 'Your premium is computed on ciphertext. One free wallet signature decrypts it for you and nobody else.', 'policy'],
-              ['CONFIDENTIAL PAYOUT', '2 of 3', 'ERC-7984', 'Claim without exposing', 'A jury checks the trigger happened without ever seeing your answers, risk score, cover, or payout.', 'proof'],
-            ].map(([label, num, tag, title, text, route]) => (
+              ['ENCRYPTED ANSWERS', 'cipher', '5 bands', 'Zero ACL', 'Answer in private', 'Five banded questions are encrypted in your browser. CoverPool computes a risk score nobody can decrypt.', 'cover'],
+              ['ENCRYPTED PREMIUM', 'ring', '2–8%', 'Holder only', 'Only you see the price', 'Your premium is computed on ciphertext. One free wallet signature decrypts it for you and nobody else.', 'policy'],
+              ['CONFIDENTIAL PAYOUT', 'quorum', '2 of 3', 'ERC-7984', 'Claim without exposing', 'A jury checks the trigger happened without ever seeing your answers, risk score, cover, or payout.', 'proof'],
+            ].map(([label, art, num, tag, title, text, route]) => (
               <article className="mh-card" key={title}>
                 <div className="mh-card-visual">
                   <div className="mh-card-head">
@@ -228,8 +410,11 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
                     <button className="mh-card-arrow" onClick={() => go(route)} aria-label={`Open ${title}`}>↗</button>
                   </div>
                   <div className="mh-card-art">
-                    <span className="mh-card-art-num">{num}</span>
-                    <span className="mh-card-art-tag">{tag}</span>
+                    <CardArt kind={art} />
+                    <span className="mh-card-art-meta">
+                      <span className="mh-card-art-num">{num}</span>
+                      <span className="mh-card-art-tag">{tag}</span>
+                    </span>
                   </div>
                 </div>
                 <div className="mh-cardbody">
@@ -301,7 +486,7 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
           <ClaimOneProofCard compact go={go} />
         </section>
 
-        <section className="mh-section reveal">
+        <section className="mh-section reveal" id="mh-tech">
           <div className="mh-shead-stack">
             <div className="mh-eyebrow"><span className="br">{'{'}</span> Technology <span className="br">{'}'}</span></div>
             <h2>Private by construction.</h2>
@@ -375,6 +560,12 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
         </footer>
         <div className="mh-legal"><span>© 2026 Dune</span><span>BNB Testnet · Zama FHE · ERC-7984</span></div>
       </main>
+      </div>
+      {sectionPill && (
+        <button className="mh-secpill" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+          {sectionPill} <span aria-hidden="true">↑</span>
+        </button>
+      )}
     </div>
   )
 }
