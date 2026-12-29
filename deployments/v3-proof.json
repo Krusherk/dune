@@ -1,0 +1,97 @@
+{
+  "version": 3,
+  "network": "bsc-testnet",
+  "chainId": 97,
+  "coverPool": "0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5",
+  "owner": "0x559838806878E4304a83D7FDBD59780dEc4d8544",
+  "jurors": [
+    "0x8Ce5CD76c532Df93a22E40bB3b7Fd0A0b5e49CcF",
+    "0x65ACe908ECed4304e547D1EaCAfC44584FBe7AB2",
+    "0xf4006731C369490b7bAb8A0a921D2Dd599Ed3Fbc"
+  ],
+  "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "underlying": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+  "relayerAndAttestor": "0x5EF770010B50B002d89B408144370D312097129e",
+  "sourcify": "https://sourcify.dev/#/lookup/0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5",
+  "bscscan": "https://testnet.bscscan.com/address/0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5",
+  "verifiedAt": "2026-12-29T08:26:44.000Z",
+  "previousDeployment": {
+    "version": 2,
+    "coverPool": "0x505c12C3140202C8B9362a22C7D19eDF604aa05c",
+    "sourcify": "https://sourcify.dev/#/lookup/0x505c12C3140202C8B9362a22C7D19eDF604aa05c",
+    "proofFile": "deployments/v2-proof.json",
+    "note": "Previous deployment with identical CoverPool.sol bytecode; superseded by v3 to enable live 2-of-3 auto-jury voting for judges."
+  },
+  "deploymentAndPool": {
+    "deployV3": {
+      "block": 151269315,
+      "tx": "0xea707b7db36783d65b0bd98836dc1519d073457df5093eb5a039bcc49275dd32"
+    },
+    "seedPool20000": {
+      "block": 151269353,
+      "tx": "0xf1561da01612f72dda9eef3d59e869cc4ccd54f44a2ef04a5c232de015c191d1"
+    },
+    "requestSolvency": {
+      "block": 151269365,
+      "tx": "0x7e6a1708b3f02babcc44e3cb15d35b47782269adf7179aab5c5b238d1528daf7"
+    },
+    "finalizeSolvency": {
+      "block": 151269392,
+      "solvent": true,
+      "tx": "0xd77f7b187a4b8d75611551f090890dd6e40237dafc39998c7cef77a0b0ddbfb4"
+    }
+  },
+  "completedClaim1Policy1": {
+    "quoteId": 1,
+    "policyId": 1,
+    "claimId": 1,
+    "holder": "0x7Bd5756152098302787c3aA58AE116ed2A7B0920",
+    "coverCusd": "100",
+    "premiumCusd": "2",
+    "status": "Paid",
+    "approvals": 2,
+    "executed": true,
+    "fundTx": "0x37015f3b4b04671c9112fa2b55dd79427ca8428980e7f8dfdf0d1f20e96a6829",
+    "quoteCreated": {
+      "tx": "0xdbeab31137f40f6f8f203f091c3c5c46619c623f6906cae7b06e82d4332b6908",
+      "block": 151270047,
+      "timestamp": "2026-12-29T08:30:39.000Z",
+      "gasUsed": "1220722"
+    },
+    "policyBought": {
+      "tx": "0xf519b7f88ca9ee9f0406ae1061182f998fa22c310a655ed38ea46e829f225afe",
+      "block": 151270111,
+      "timestamp": "2026-12-29T08:31:08.000Z",
+      "gasUsed": "1160143"
+    },
+    "policyActivated": {
+      "tx": "0xc1072f5a1787fc39d0c74e78cd2a0f65b891bdf724f3c2ed5132699726b5838e",
+      "block": 151270142,
+      "timestamp": "2026-12-29T08:31:22.000Z",
+      "gasUsed": "478961"
+    },
+    "claimFiled": {
+      "tx": "0x210c35bf452c8586a5f7ea57d0dd0c4f3ef41716786c874fbb7f253e21848244",
+      "block": 151270155,
+      "timestamp": "2026-12-29T08:31:27.000Z",
+      "gasUsed": "207723"
+    },
+    "jurorApproval1": {
+      "juror": "0x8Ce5CD76c532Df93a22E40bB3b7Fd0A0b5e49CcF",
+      "approvals": 1,
+      "tx": "0xb26edbe3301e9a28e498e4a0ca42d20228bd7f95514b7ee66f05c4366c09091e",
+      "block": 151270169,
+      "timestamp": "2026-12-29T08:31:34.000Z",
+      "gasUsed": "56727"
+    },
+    "jurorApproval2AndPayout": {
+      "juror": "0x65ACe908ECed4304e547D1EaCAfC44584FBe7AB2",
+      "approvals": 2,
+      "tx": "0xc11a30cd343dfb1da0bf1af0047276a914f74e99d6c78314562ce4307448d9c2",
+      "block": 151270178,
+      "timestamp": "2026-12-29T08:31:38.000Z",
+      "gasUsed": "548916",
+      "executed": true
+    }
+  }
+}

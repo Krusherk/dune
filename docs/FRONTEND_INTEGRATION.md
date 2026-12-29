@@ -8,7 +8,7 @@ This document reflects the live v2 frontend deployed at https://dune-two.vercel.
 - **Wallet:** Privy (`@privy-io/react-auth`) with `embeddedWallets.showWalletUIs: true` so every user transaction and decryption signature shows an explicit confirmation popup.
 - **FHE SDK:** `@fhevm/sdk` (`0.14.10`), `@fhevm/sdk/ethers` + `@fhevm/sdk/chains` (`bscTestnet` preset + Sepolia key verification).
 - **Contracts (`deployments/v2-proof.json`):**
-  - `CoverPool v2`: `0x505c12C3140202C8B9362a22C7D19eDF604aa05c`
+  - `CoverPool v3`: `0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5` (previous v2 deployment: `0x505c12C3140202C8B9362a22C7D19eDF604aa05c`)
   - `Confidential cUSD (ERC-7984)`: `0xbD875FBC6048461f703691793049Da082CeF9e78`
   - `Underlying Mock USD`: `0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC`
 

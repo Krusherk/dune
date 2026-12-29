@@ -224,9 +224,9 @@ export function GasBanner({ account }) {
 
 export function ClaimOneProofCard({ compact, go }) {
   return (
-    <div className="proof-card" aria-label="Verified Claim 1 on Policy 3">
+    <div className="proof-card" aria-label="Verified Claim 1 on Policy 1">
       <div className="proof-summary">
-        <div className="proof-kpi ok"><label>Claim #1 / Policy #3</label><b>Paid</b></div>
+        <div className="proof-kpi ok"><label>Claim #1 / Policy #1</label><b>Paid</b></div>
         <div className="proof-kpi"><label>Jury quorum</label><b>2 of 3 approved</b></div>
         <div className="proof-kpi"><label>Risk score ACL</label><b>Nobody (0 grants)</b></div>
         <div className="proof-kpi ok"><label>Pool solvency</label><b>SOLVENT = Yes</b></div>
@@ -264,7 +264,7 @@ export function LiveProof({ pool, err, go, route }) {
     <>
       <PageHead
         kicker="Live on-chain proof"
-        title="Completed Claim #1 on CoverPool v2."
+        title="Completed Claim #1 on CoverPool v3."
         lede="Read-only verification with zero wallet connection and zero gas. Every link below opens the real BSC testnet (chain 97) transaction on BscScan."
       />
       <div className="app-shell">
@@ -274,7 +274,7 @@ export function LiveProof({ pool, err, go, route }) {
         <section className="surface" style={{ marginTop: 16 }} aria-label="Contract and solvency proofs">
           <h2>Contract, reserve, and solvency proofs</h2>
           <p>
-            CoverPool v2 (<code>{V2_CONTRACTS.coverPool}</code>) is Sourcify exact-match verified. Current on-chain solvency check: <strong>{solvent}</strong>.
+            CoverPool v3 (<code>{V2_CONTRACTS.coverPool}</code>) is Sourcify exact-match verified (superseding previous v2 deployment <code>0x505c…aa05c</code> to enable live auto-jury voting). Current on-chain solvency check: <strong>{solvent}</strong>.
           </p>
           <ol className="proof-steps">
             {POOL_PROOF_TXS.map((item, idx) => (

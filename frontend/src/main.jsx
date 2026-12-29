@@ -284,13 +284,13 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
             <BannerHexes />
             <div className="mh-announce-copy">
               <span className="mh-announce-desk">
-                <b>CoverPool v2 Live</b>
+                <b>CoverPool v3 Live</b>
                 <span className="mh-announce-div" aria-hidden="true">|</span>
                 <span>Confidential income cover on BSC Testnet</span>
                 <button className="mh-announce-cta" onClick={() => go('proof')}>Inspect proof</button>
               </span>
               <span className="mh-announce-mob">
-                <b>CoverPool v2</b>
+                <b>CoverPool v3</b>
                 <span className="mh-announce-div" aria-hidden="true">|</span>
                 <span className="mh-announce-trunc">Confidential cover...</span>
                 <button className="mh-announce-arrow" onClick={() => go('proof')} aria-label="Inspect proof">→</button>
@@ -444,7 +444,7 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
             <div className="mh-eyebrow"><span className="br">{'{'}</span> Live on-chain proof <span className="br">{'}'}</span></div>
             <h2>Live, not a mockup.</h2>
             <p className="mh-lead">
-              CoverPool v2 is deployed on BNB Smart Chain testnet and exact-match verified on Sourcify. Inspect every transaction from Quote #3 through Claim #1 payout with zero wallet connection.
+              CoverPool v3 is deployed on BNB Smart Chain testnet and exact-match verified on Sourcify. Inspect every transaction from Quote #1 through auto-jury Claim #1 payout with zero wallet connection.
             </p>
             <div className="mh-section-action">
               <button className="mh-pill" onClick={() => go('proof')}>Open full proof view</button>
@@ -454,9 +454,9 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
 
           <div className="mh-tech">
             <div className="mh-t">
-              <div className="mh-t-top"><label>Contract v2</label><span className="mh-t-icon"><TechIcon kind="code" /></span></div>
+              <div className="mh-t-top"><label>Contract v3</label><span className="mh-t-icon"><TechIcon kind="code" /></span></div>
               <div className="mh-t-mid">
-                <b>0x505c…aa05c</b>
+                <b>0x9E3a…E8a5</b>
                 <p><a href={BSCSCAN_ADDR(V2_CONTRACTS.coverPool)} target="_blank" rel="noreferrer">CoverPool on BscScan ↗</a></p>
               </div>
             </div>
@@ -477,7 +477,7 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
             <div className="mh-t">
               <div className="mh-t-top"><label>Pool seed</label><span className="mh-t-icon"><TechIcon kind="vault" /></span></div>
               <div className="mh-t-mid">
-                <b>20,500 cUSD</b>
+                <b>20,000 cUSD</b>
                 <p>Solvent proof: <strong>{solvent}</strong>. Max cover (5,000) is under 25% of reserves.</p>
               </div>
             </div>

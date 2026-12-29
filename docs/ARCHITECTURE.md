@@ -2,7 +2,7 @@
 
 **Name:** Dune (plain, no variant).
 **Product:** Confidential mutual income-interruption cover for people who work for themselves (freelancers, independent contractors, developers, designers, creators, couriers, tutors).
-**Active deployment (v2):** `0x505c12C3140202C8B9362a22C7D19eDF604aa05c` on BNB Smart Chain testnet (chain 97), Sourcify exact-match verified.
+**Active deployment (v3):** `0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5` on BNB Smart Chain testnet (chain 97), Sourcify exact-match verified (superseding previous v2 deployment `0x505c12C3140202C8B9362a22C7D19eDF604aa05c` with identical frozen `CoverPool.sol` source to enable live auto-jury voting).
 
 ## One line
 

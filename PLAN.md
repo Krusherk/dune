@@ -9,7 +9,7 @@ Confidential mutual income-interruption cover for **people who work for themselv
 
 ## Completed v2 milestones
 
-- **Smart contract (locked & verified):** `CoverPool v2` deployed at `0x505c12C3140202C8B9362a22C7D19eDF604aa05c` (chain 97) with Sourcify exact-match verification. Contract files under `contracts/` are frozen to preserve exact-match verification.
+- **Smart contract (locked & verified):** `CoverPool v3` deployed at `0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5` (chain 97) with Sourcify exact-match verification (identical frozen source to previous v2 `0x505c12C3140202C8B9362a22C7D19eDF604aa05c`, redeployed with live auto-jury wallets). Contract files under `contracts/` are frozen to preserve exact-match verification.
 - **Single-tx v2 checkout:** `confidentialTransferAndCall` removes `setOperator`, paired with fixed-amount `/api/fund` (`500 cUSD`) and permissionless `/api/finalize` KMS activation.
 - **Judge gas-wall fix:** Inline tBNB balance check (`< 0.002 tBNB`) + `/api/faucet` (`0.0025 tBNB` drip) + copy-address & BNB faucet fallback.
 - **Read-only live proof (`/#/proof`):** Full verified BscScan proof trail for **Claim #1 / Policy #3** (Quote #3 -> 1-tx Buy -> Activation -> Claim Filed -> 2-of-3 Jury Approvals -> Payout Executed) plus `SOLVENT = true` and Sourcify verification, usable with zero wallet connection and zero gas.

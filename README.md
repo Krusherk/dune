@@ -4,8 +4,8 @@
 
 - **Live app:** https://dune-two.vercel.app
 - **Read-only live proof (zero wallet, zero gas):** https://dune-two.vercel.app/#/proof
-- **CoverPool v2 (BNB Smart Chain testnet, chain 97):** `0x505c12C3140202C8B9362a22C7D19eDF604aa05c`
-- **Source verification:** [Sourcify exact match](https://sourcify.dev/#/lookup/0x505c12C3140202C8B9362a22C7D19eDF604aa05c) · [BscScan testnet](https://testnet.bscscan.com/address/0x505c12C3140202C8B9362a22C7D19eDF604aa05c)
+- **CoverPool v3 (BNB Smart Chain testnet, chain 97):** `0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5` (previous v2 deployment: `0x505c12C3140202C8B9362a22C7D19eDF604aa05c`)
+- **Source verification:** [Sourcify exact match](https://sourcify.dev/#/lookup/0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5) · [BscScan testnet](https://testnet.bscscan.com/address/0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5)
 - **License:** [BSD-3-Clause-Clear](./LICENSE)
 
 ---
@@ -14,14 +14,14 @@
 
 Testnet only. Test money only.
 
-- **Zero-wallet path (30 seconds):** Open https://dune-two.vercel.app/#/proof to inspect the full verified v2 lifecycle of **Claim #1 / Policy #3** (quoted -> bought in 1 tx -> activated -> claim filed -> 2-of-3 jury approved -> paid) with direct BscScan testnet links and Sourcify exact-match verification.
+- **Zero-wallet path (30 seconds):** Open https://dune-two.vercel.app/#/proof to inspect the full verified v3 lifecycle of **Claim #1 / Policy #1** (quoted -> bought in 1 tx -> activated -> claim filed -> 2-of-3 jury approved -> paid) with direct BscScan testnet links and Sourcify exact-match verification.
 - **Full interactive path:**
   1. Open https://dune-two.vercel.app and press **Get started**. Log in with email or wallet (Privy — wallet confirmation popups are kept ON so every signature is visible).
   2. If your wallet has `< 0.002 tBNB`, press **Get test gas (tBNB)** on the inline gas banner to receive a `0.0025 tBNB` test-gas drip (or copy your address for the [BNB Chain testnet faucet](https://www.bnbchain.org/en/testnet-faucet)).
   3. Open **Get cover**, answer the five banded questions, enter the demo proof code `DUNE-DEMO-7F3K` (wrong codes fail closed), set cover (e.g. `100`), and press **Encrypt answers & get my price**.
   4. Sign the free decryption permit to reveal your private premium (`2%–8%` of cover). Only your wallet can decrypt it.
   5. Press **Buy this policy** — **1 buyer transaction** (`confidentialTransferAndCall`). The relayer loads fixed test cUSD (`500 cUSD`, so wrapping never leaks your premium) and calls `finalizeBuy` with the KMS-signed paid-in-full proof.
-  6. Open **My policy** to confirm status **Active**, and **Pool** to inspect the public `SOLVENT` boolean.
+  6. Open **My policy** to confirm status **Active**, file a demo claim (the auto-jury votes 2-of-3 automatically within seconds and pays out), and open **Pool** to inspect the public `SOLVENT` boolean.
 
 ---
 
@@ -94,25 +94,21 @@ sequenceDiagram
 
 ---
 
-## Verified v2 on-chain proof table (BSC Testnet, Chain 97)
+## Verified v3 on-chain proof table (BSC Testnet, Chain 97)
 
-All hashes below are verified on `CoverPool v2` (`0x505c12C3140202C8B9362a22C7D19eDF604aa05c`). Structured JSON is in [`deployments/v2-proof.json`](./deployments/v2-proof.json).
+All hashes below are verified on `CoverPool v3` (`0x9E3ae4F753330dB6f872E1e427A4D882d2C6E8a5`), deployed from the identical frozen `CoverPool.sol` source as previous deployment v2 (`0x505c12C3140202C8B9362a22C7D19eDF604aa05c`, archived in [`deployments/v2-proof.json`](./deployments/v2-proof.json)) with live auto-jury wallets enabled. Structured JSON is in [`deployments/v3-proof.json`](./deployments/v3-proof.json).
 
 | Step | Event / Result | Block | BscScan Testnet Proof |
 |---|---|---:|---|
-| Deploy CoverPool v2 | Exact-match verified on Sourcify | 150,145,939 | [`0x8c4933…d718`](https://testnet.bscscan.com/tx/0x8c4933cfd4f09e28242c35cdbbf4d85b041ca43bc065d99a1cb4fdb2854bd718) |
-| Seed Pool Reserve | +20,000 test cUSD (total 20,500) | — | [`0x17d728…461e`](https://testnet.bscscan.com/tx/0x17d7282e113b461cd8e5f1080d6b3c0110ca7127606f78c21d108a838c80461e) |
-| Solvency Proof | `SOLVENT = true` (KMS verified) | — | [`0xf39b10…b3b5`](https://testnet.bscscan.com/tx/0xf39b10ec51820ba1029f3822dd47d069e420ace1669d954a88ed5b97029cb3b5) |
-| Smoke Policy #1 | 100 cover @ 2 cUSD, 1-tx buy -> Active | — | [Quote](https://testnet.bscscan.com/tx/0xd05aa2499ea97c1050ba6007b310b0e4deaa2b7a91c6ec6e4560736a8cd10ffc) · [Buy](https://testnet.bscscan.com/tx/0xb7e02ea70f49757cd6e402c8fa62d0fcb75b7fc1d4b9acde540a83b496526cb9) · [Finalize](https://testnet.bscscan.com/tx/0x2129520f1ca22441faa81caf561657c0b5335113918f283e30a02f2ffadfa563) |
-| **Claim #1 / Policy #3 — Quote #3** | `QuoteCreated(3)` | 150,599,250 | [`0xc63590…c7ec`](https://testnet.bscscan.com/tx/0xc63590334a0786123e6f32c81418fc1e06c54dabea266ed853b9b4ddb934c7ec) |
-| **Claim #1 / Policy #3 — Buy (1 tx)** | `PolicyPending(3)` | 150,599,376 | [`0x33aee2…aaef`](https://testnet.bscscan.com/tx/0x33aee2b69240bc9376398d3ad654ad07242653c3bf1df0e064e795d37ad3aaef) |
-| **Claim #1 / Policy #3 — Activate** | `PolicyActivated(3)` (paid-in-full KMS proof) | 150,599,409 | [`0xc127fa…b597`](https://testnet.bscscan.com/tx/0xc127fa075ab7b363a0b0542c3255e06e6369ee02f5aa21f08ca45a3ac3fdb597) |
-| **Claim #1 / Policy #3 — File Claim** | `ClaimFiled(1, 3)` | 150,599,468 | [`0x6961f3…7adf`](https://testnet.bscscan.com/tx/0x6961f334bab96d45389bcbfc33739ef10f4c9b45cd1b3826e3febf47cdc67adf) |
-| **Claim #1 / Policy #3 — Juror #1** | `ClaimApproved(1, 0x3626…1f31, 1)` | 150,617,649 | [`0x5432bc…b5d1`](https://testnet.bscscan.com/tx/0x5432bcdd503a347fa95b3c8dfed38951e32732999eb4b1ccf5b00480357fb5d1) |
-| **Claim #1 / Policy #3 — Juror #2 & Payout** | `ClaimApproved(1, 0x8d9D…038e, 2)` + `ClaimExecuted(1, 3)` | 150,617,664 | [`0xd17fc1…ef13`](https://testnet.bscscan.com/tx/0xd17fc189bc438d87905623d13158ca32f6028d39ebc16da0f8d715012fc2ef13) |
-
-*(Legacy v1 deployment `0x4500…Fe94` records remain archived in `deployments/browser-proof.json` and are explicitly labeled as v1.)*
-
+| Deploy CoverPool v3 | Exact-match verified on Sourcify | 151,269,315 | [`0xea707b…dd32`](https://testnet.bscscan.com/tx/0xea707b7db36783d65b0bd98836dc1519d073457df5093eb5a039bcc49275dd32) |
+| Seed Pool Reserve | 20,000 test cUSD | 151,269,353 | [`0xf1561d…91d1`](https://testnet.bscscan.com/tx/0xf1561da01612f72dda9eef3d59e869cc4ccd54f44a2ef04a5c232de015c191d1) |
+| Solvency Proof | `SOLVENT = true` (KMS verified) | 151,269,392 | [`0xd77f7b…bfb4`](https://testnet.bscscan.com/tx/0xd77f7b187a4b8d75611551f090890dd6e40237dafc39998c7cef77a0b0ddbfb4) |
+| **Claim #1 / Policy #1 — Quote #1** | `QuoteCreated(1)` (100 cover @ 2 cUSD) | 151,270,047 | [`0xdbeab3…6908`](https://testnet.bscscan.com/tx/0xdbeab31137f40f6f8f203f091c3c5c46619c623f6906cae7b06e82d4332b6908) |
+| **Claim #1 / Policy #1 — Buy (1 tx)** | `PolicyPending(1)` via `confidentialTransferAndCall` | 151,270,111 | [`0xf519b7…5afe`](https://testnet.bscscan.com/tx/0xf519b7f88ca9ee9f0406ae1061182f998fa22c310a655ed38ea46e829f225afe) |
+| **Claim #1 / Policy #1 — Activate** | `finalizeBuy(1)` -> `Active` | 151,270,142 | [`0xc1072f…838e`](https://testnet.bscscan.com/tx/0xc1072f5a1787fc39d0c74e78cd2a0f65b891bdf724f3c2ed5132699726b5838e) |
+| **Claim #1 / Policy #1 — File Claim** | `ClaimFiled(1)` | 151,270,155 | [`0x210c35…8244`](https://testnet.bscscan.com/tx/0x210c35bf452c8586a5f7ea57d0dd0c4f3ef41716786c874fbb7f253e21848244) |
+| **Claim #1 — Auto-Jury Vote #1** | 1 / 2 quorum (`0x8Ce5…9CcF`) | 151,270,169 | [`0xb26edb…091e`](https://testnet.bscscan.com/tx/0xb26edbe3301e9a28e498e4a0ca42d20228bd7f95514b7ee66f05c4366c09091e) |
+| **Claim #1 — Auto-Jury Vote #2 & Payout** | 2 / 2 quorum (`0x65AC…7AB2`) -> `Paid` | 151,270,178 | [`0xc11a30…d9c2`](https://testnet.bscscan.com/tx/0xc11a30cd343dfb1da0bf1af0047276a914f74e99d6c78314562ce4307448d9c2) |
 ---
 
 ## Honest limits (stated plainly)
