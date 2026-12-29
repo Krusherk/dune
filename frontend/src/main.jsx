@@ -39,7 +39,7 @@ function ScrambleWord({ words }) {
     const tick = () => {
       frame += 1
       const next = words[(index + 1) % words.length]
-      const resolved = Math.floor(frame / 2)
+      const resolved = Math.floor(frame / 1.15)
       const shown = next.split('').map((ch, i) => {
         if (ch === ' ') return ' '
         if (i < resolved) return ch
@@ -184,13 +184,13 @@ function Home({ pool, err, loading, reload, go, getStarted }) {
 
         <div className="mh-marquee">
           <span className="lbl">Built with</span>
-          <div className={`mh-track ${paused ? 'paused' : ''}`} aria-hidden="true">
+          <div className="mh-track-clip"><div className={`mh-track ${paused ? 'paused' : ''}`} aria-hidden="true">
             {[...stackItems, ...stackItems].map((logo, i) => (
               <span className="mh-brand" key={logo.name + i}>
                 <img className="brand-logo" src={logo.src} alt={logo.name} width={logo.w} height={logo.h} />
               </span>
             ))}
-          </div>
+          </div></div>
           <div className="mh-pause-wrap">
             <button
               className="mh-pause"
