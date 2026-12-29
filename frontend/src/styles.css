@@ -1092,3 +1092,15 @@ html,body{overflow-x:clip}
     mask-image:linear-gradient(90deg, transparent 0, transparent 120px, #000 178px, #000 calc(100% - 72px), transparent 100%);
   }
 }
+
+@media (max-width:900px){
+  .mh-marquee{position:relative}
+  .mh-pause-wrap{
+    position:absolute;top:6px;right:8px;bottom:auto;height:28px;
+    padding:0;background:none;align-items:center;
+  }
+  .mh-track-clip{
+    -webkit-mask-image:linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+    mask-image:linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+  }
+}
